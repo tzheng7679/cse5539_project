@@ -1,0 +1,40 @@
+\begin{thebibliography}{7}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Ando and Zhang(2005)}]{Ando2005}
+Rie~Kubota Ando and Tong Zhang. 2005.
+\newblock A framework for learning predictive structures from multiple tasks and unlabeled data.
+\newblock \emph{Journal of Machine Learning Research}, 6:1817--1853.
+
+\bibitem[{Andrew and Gao(2007)}]{andrew2007scalable}
+Galen Andrew and Jianfeng Gao. 2007.
+\newblock Scalable training of {L1}-regularized log-linear models.
+\newblock In \emph{Proceedings of the 24th International Conference on Machine Learning}, pages 33--40.
+
+\bibitem[{Borobia et~al.(2026)Borobia, Seguí-Mas, and Tormo-Carbó}]{borobia2026componentawareselfspeculativedecodinghybrid}
+Hector Borobia, Elies Seguí-Mas, and Guillermina Tormo-Carbó. 2026.
+\newblock \href {https://arxiv.org/abs/2605.01106} {Component-aware self-speculative decoding in hybrid language models}.
+\newblock \emph{Preprint}, arXiv:2605.01106.
+
+\bibitem[{Botev et~al.(2024)Botev, De, Smith, Fernando, Muraru, Haroun, Berrada, Pascanu, Sessa, Dadashi, Hussenot, Ferret, Girgin, Bachem, Andreev, Kenealy, Mesnard, Hardin, Bhupatiraju, Pathak, Sifre, Rivière, Kale, Love, Tafti, Joulin, Fiedel, Senter, Chen, Srinivasan, Desjardins, Budden, Doucet, Vikram, Paszke, Gale, Borgeaud, Chen, Brock, Paterson, Brennan, Risdal, Gundluru, Devanathan, Mooney, Chauhan, Culliton, Martins, Bandy, Huntsperger, Cameron, Zucker, Warkentin, Peran, Giang, Ghahramani, Farabet, Kavukcuoglu, Hassabis, Hadsell, Teh, and de~Frietas}]{botev2024recurrentgemmamovingpasttransformers}
+Aleksandar Botev, Soham De, Samuel~L Smith, Anushan Fernando, George-Cristian Muraru, Ruba Haroun, Leonard Berrada, Razvan Pascanu, Pier~Giuseppe Sessa, Robert Dadashi, Léonard Hussenot, Johan Ferret, Sertan Girgin, Olivier Bachem, Alek Andreev, Kathleen Kenealy, Thomas Mesnard, Cassidy Hardin, Surya Bhupatiraju, and 43 others. 2024.
+\newblock \href {https://arxiv.org/abs/2404.07839} {Recurrentgemma: Moving past transformers for efficient open language models}.
+\newblock \emph{Preprint}, arXiv:2404.07839.
+
+\bibitem[{Choi et~al.(2025)Choi, Oh, Dingliwal, Tack, Kim, Song, Kim, Han, Shin, Galstyan, Katiyar, and Bodapati}]{choi2025mambadraftersspeculativedecoding}
+Daewon Choi, Seunghyuk Oh, Saket Dingliwal, Jihoon Tack, Kyuyoung Kim, Woomin Song, Seojin Kim, Insu Han, Jinwoo Shin, Aram Galstyan, Shubham Katiyar, and Sravan~Babu Bodapati. 2025.
+\newblock \href {https://arxiv.org/abs/2506.01206} {Mamba drafters for speculative decoding}.
+\newblock \emph{Preprint}, arXiv:2506.01206.
+
+\bibitem[{Gusfield(1997)}]{Gusfield:97}
+Dan Gusfield. 1997.
+\newblock \emph{Algorithms on Strings, Trees and Sequences}.
+\newblock Cambridge University Press, Cambridge, UK.
+
+\bibitem[{Rasooli and Tetreault(2015)}]{rasooli-tetrault-2015}
+Mohammad~Sadegh Rasooli and Joel~R. Tetreault. 2015.
+\newblock \href {http://arxiv.org/abs/1503.06733} {Yara parser: {A} fast and accurate dependency parser}.
+\newblock \emph{Computing Research Repository}, arXiv:1503.06733.
+\newblock Version 2.
+
+\end{thebibliography}
