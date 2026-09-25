@@ -108,8 +108,8 @@ My project's goal is to test the performance of using a hybrid transformer-SSM d
 \paragraph{Mamba as a Speculative Decoder}
 \citep{choi2025mambadraftersspeculativedecoding} used Mamba (130M parameters) as a speculative decoder, which decreased memory usage while having similar average acceptance lengths to much larger transformers (410M), and higher compared to similarly sized transformers.
 
-\paragraph{Speculative Decoding From Hybrid Models}
-\citep{borobia2026componentawareselfspeculativedecodinghybrid} 
+\paragraph{Self-Speculative Decoding From Hybrid Models}
+\citep{borobia2026componentawareselfspeculativedecodinghybrid} performed speculative decoding by training a drafter by using internal states of a hybrid Falcon model. 
 
 This will mean measuring throughput, memory usage, and drafting sequence lengths. 
 This goal addresses the constraints posed by the large memory footprint of transformers and the struggles with associative recall and memory bottlenecks on decoding latency. Decoding is bounded by memory bandwidth due to the large footprint of large models, which speculative decoding addresses by using small drafter models. These drafter models produce multiple draft tokens, which are then verified by the target model in one pass. This means that memory from the target model only has to be loaded once for multiple tokens; if enough draft tokens are accepted at each iteration, the total memory bandwidth required is much reduced, reducing latency.
