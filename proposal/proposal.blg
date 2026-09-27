@@ -9,49 +9,44 @@ Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated singl_function (elt_size=4) to 100 items from 50.
 Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
 Database file #1: custom.bib
-Warning--I didn't find a database entry for "Gusfield:97"
-Warning--I didn't find a database entry for "Ando2005"
-Warning--I didn't find a database entry for "andrew2007scalable"
-Warning--I didn't find a database entry for "rasooli-tetrault-2015"
-You've used 3 entries,
+You've used 10 entries,
             3782 wiz_defined-function locations,
-            762 strings with 7723 characters,
-and the built_in function-call counts, 4869 in all, are:
-= -- 333
-> -- 540
+            812 strings with 10218 characters,
+and the built_in function-call counts, 11406 in all, are:
+= -- 848
+> -- 1080
 < -- 0
-+ -- 225
-- -- 191
-* -- 463
-:= -- 821
-add.period$ -- 12
-call.type$ -- 3
-change.case$ -- 92
-chr.to.int$ -- 4
-cite$ -- 3
-duplicate$ -- 151
-empty$ -- 165
-format.name$ -- 198
-if$ -- 917
++ -- 452
+- -- 361
+* -- 996
+:= -- 1841
+add.period$ -- 40
+call.type$ -- 10
+change.case$ -- 184
+chr.to.int$ -- 11
+cite$ -- 10
+duplicate$ -- 450
+empty$ -- 511
+format.name$ -- 388
+if$ -- 2261
 int.to.chr$ -- 1
-int.to.str$ -- 2
-missing$ -- 44
-newline$ -- 19
-num.names$ -- 12
-pop$ -- 158
+int.to.str$ -- 3
+missing$ -- 120
+newline$ -- 54
+num.names$ -- 40
+pop$ -- 396
 preamble$ -- 1
-purify$ -- 89
+purify$ -- 174
 quote$ -- 0
-skip$ -- 215
+skip$ -- 511
 stack$ -- 0
-substring$ -- 33
-swap$ -- 99
-text.length$ -- 0
+substring$ -- 122
+swap$ -- 278
+text.length$ -- 10
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 27
+type$ -- 90
 warning$ -- 0
-while$ -- 9
+while$ -- 30
 width$ -- 0
-write$ -- 42
-(There were 4 warnings)
+write$ -- 133

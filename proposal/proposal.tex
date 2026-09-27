@@ -28,6 +28,9 @@
 %additional package(s)
 \usepackage{graphicx}
 
+% for fancy/cramped lists
+\usepackage{enumitem}
+
 % If the title and author information does not fit in the area allocated, uncomment the following
 %
 %\setlength\titlebox{<dim>}
@@ -101,250 +104,70 @@
 
 \section{Project Goals}
 
-My project's goal is to test the performance of using a hybrid transformer-SSM drafter model on transformer targets in speculative decoding. This goal deals with the latency involved in inference on large transformers due to their memory footprint; using recurrent models as drafters can decrease memory usage due to their usage of a state instead of KV cache, decreasing latency.
+My project's goal is to test the performance of using a hybrid transformer-SSM drafter model on transformer targets in speculative decoding.
+This goal deals with the latency involved in inference on large transformers due to their memory footprint; using recurrent models as drafters can decrease memory usage due to their usage of a state instead of KV cache, decreasing latency.
+This is especially true at long context lengths, where the size of the KV cache in a transformer can dramatically exceed the state size of an SSM.
+
+However, SSMs can struggle with recall across long context lengths as they can't attend to tokens in the past or are unable to fit them into their state.
+As such, hybrid models have been used which combine recurrent layers with attention layers \citep{fuHungryHungryHippos2023}, reducing memory footprint while addressing the long-context struggles of SSMs.
+For this reason, they provide an alternative to transformers and SSMs for drafter models; while speculative decoding has been performed on hybrid models, there has been no work done on using a \textit{hybrid model as a drafter} for a transformer.
+
+As such, the goal of this project is to test the viability of hybrid models as drafter models, measured by token throughput and accuracy metrics like acceptance length, as well as performance on long sequences.
 
 \subsection{Related Work}
 
 \paragraph{Mamba as a Speculative Decoder}
-\citep{choi2025mambadraftersspeculativedecoding} used Mamba (130M parameters) as a speculative decoder, which decreased memory usage while having similar average acceptance lengths to much larger transformers (410M), and higher compared to similarly sized transformers.
+\citep{choiMambaDraftersSpeculative2025} used Mamba (130M parameters) as a speculative decoder, which decreased memory usage while having similar average acceptance lengths to much larger transformers (410M), and higher compared to similarly sized transformers.
+
+\paragraph{Efficient Speculative Decoding} Smaller speculative decoders have also been developed, like EAGLE \citep{liEAGLESpeculativeSampling2025} have been created. Generally, they use variations of a drafter head on top of the model. While these are lightweight and performant, they are model-specific.
 
 \paragraph{Self-Speculative Decoding From Hybrid Models}
-\citep{borobia2026componentawareselfspeculativedecodinghybrid} performed speculative decoding by training a drafter by using internal states of a hybrid Falcon model.
+\citep{borobiaComponentAwareSelfSpeculativeDecoding2026} performed speculative decoding by training a drafter by using internal states of a hybrid Falcon model.
 
 
-\subsection{Methods}
+\section{Methods}
 
-This project will use an external hybrid drafter model for speculative decoding on a transformer target, and compare the quality of drafter tokens of the hybrid to results from other speculative decoders with transformer targets. 
-Currently, this would include
+This project will first use RecurrentGemma-2B \citep{botevRecurrentGemmaMovingTransformers2024} as a decoder for either the 9B or 27B parameter model of either the Gemma or Gemma-2 family -- depending on how much time and compute is available, as well as how well each aligns with RecurrentGemma. These models were chosen since they share a vocabulary and pretraining recipe.
 
-\begin{itemize}
-    \item Transformers with external transformer drafters
-    \item EAGLE, which trains a drafter head on top of the base model
-    \item \citep{choi2025mambadraftersspeculativedecoding}'s Mamba drafter
-    \item Self speculative decoding, especially ones that cover long context lengths like in 
-\end{itemize}
+For baselines, I will compare the RecurrentGemma Drafter + Gemma Verifier setup with
 
-This will mean measuring throughput, memory usage, and drafting sequence lengths.
-This goal addresses the constraints posed by the large memory footprint of transformers and the struggles with associative recall and memory bottlenecks on decoding latency. Decoding is bounded by memory bandwidth due to the large footprint of large models, which speculative decoding addresses by using small drafter models. These drafter models produce multiple draft tokens, which are then verified by the target model in one pass. This means that memory from the target model only has to be loaded once for multiple tokens; if enough draft tokens are accepted at each iteration, the total memory bandwidth required is much reduced, reducing latency.
+\paragraph{Gemma Drafter + Gemma Verifier} Which would be a 2B Gemma model drafting for a 9B/27B Gemma model. This is a baseline for a pure transformer drafter. I would implement this setup.
+\paragraph{Mamba Drafter + Pythia Verifier} Which serves as a baseline for using just Mamba, and is a similar setup to \citep{choiMambaDraftersSpeculative2025}. I will implement this setup; I will reference the results from the previous work, but they might be different as they use a tree search algorithm. For my work, I plan to just use greedy search for drafting tokens.
+\paragraph{Mamba Drafter + Gemma Verifier} This would be a baseline for accounting for the difference that might exist between Pythia and Gemma, though it could be confounded by the two models using different tokenizers. I will implement this myself.
 
-The use of Mamba models
-and thus reduce latency  draft tokens, and only require one forward pass  number of forward passes through the large target model. Ideally, this will include a comparison with the Mamba drafters from \citep{choi2025mambadraftersspeculativedecoding}, typical transformer drafters, and other recurrent models like RecurrentGemma \citep{botev2024recurrentgemmamovingpasttransformers}.
+I plan to implement these setups myself so that I can compare the throughput of each on the same hardware.
 
-\section{Preamble}
-
-The first line of the file must be
-\begin{quote}
-    \begin{verbatim}
-\documentclass[11pt]{article}
-\end{verbatim}
-\end{quote}
-
-To load the style file in the review version:
-\begin{quote}
-    \begin{verbatim}
-\usepackage[review]{acl}
-\end{verbatim}
-\end{quote}
-For the final version, omit the \verb|review| option:
-\begin{quote}
-    \begin{verbatim}
-\usepackage{acl}
-\end{verbatim}
-\end{quote}
-
-To use Times Roman, put the following in the preamble:
-\begin{quote}
-    \begin{verbatim}
-\usepackage{times}
-\end{verbatim}
-\end{quote}
-(Alternatives like txfonts or newtx are also acceptable.)
-
-Please see the \LaTeX{} source of this document for comments on other packages that may be useful.
-
-Set the title and author using \verb|\title| and \verb|\author|. Within the author list, format multiple authors using \verb|\and| and \verb|\And| and \verb|\AND|; please see the \LaTeX{} source for examples.
-
-By default, the box containing the title and author names is set to the minimum of 5 cm. If you need more space, include the following in the preamble:
-\begin{quote}
-    \begin{verbatim}
-\setlength\titlebox{<dim>}
-\end{verbatim}
-\end{quote}
-where \verb|<dim>| is replaced with a length. Do not set this length smaller than 5 cm.
-
-\section{Document Body}
-
-\subsection{Footnotes}
-
-Footnotes are inserted with the \verb|\footnote| command.\footnote{This is a footnote.}
-
-\subsection{Tables and figures}
-
-See Table~\ref{tab:accents} for an example of a table and its caption.
-\textbf{Do not override the default caption sizes.}
-
-\begin{table}
-    \centering
-    \begin{tabular}{lc}
-        \hline
-        \textbf{Command} & \textbf{Output} \\
-        \hline
-        \verb|{\"a}|     & {\"a}           \\
-        \verb|{\^e}|     & {\^e}           \\
-        \verb|{\`i}|     & {\`i}           \\
-        \verb|{\.I}|     & {\.I}           \\
-        \verb|{\o}|      & {\o}            \\
-        \verb|{\'u}|     & {\'u}           \\
-        \verb|{\aa}|     & {\aa}           \\\hline
-    \end{tabular}
-    \begin{tabular}{lc}
-        \hline
-        \textbf{Command} & \textbf{Output} \\
-        \hline
-        \verb|{\c c}|    & {\c c}          \\
-        \verb|{\u g}|    & {\u g}          \\
-        \verb|{\l}|      & {\l}            \\
-        \verb|{\~n}|     & {\~n}           \\
-        \verb|{\H o}|    & {\H o}          \\
-        \verb|{\v r}|    & {\v r}          \\
-        \verb|{\ss}|     & {\ss}           \\
-        \hline
-    \end{tabular}
-    \caption{Example commands for accented characters, to be used in, \emph{e.g.}, Bib\TeX{} entries.}
-    \label{tab:accents}
-\end{table}
-
-As much as possible, fonts in figures should conform
-to the document fonts. See Figure~\ref{fig:experiments} for an example of a figure and its caption.
-
-Using the \verb|graphicx| package graphics files can be included within figure
-environment at an appropriate point within the text.
-The \verb|graphicx| package supports various optional arguments to control the
-appearance of the figure.
-You must include it explicitly in the \LaTeX{} preamble (after the
-\verb|\documentclass| declaration and before \verb|\begin{document}|) using
-\verb|\usepackage{graphicx}|.
-
-\begin{figure}[t]
-    \includegraphics[width=\columnwidth]{example-image-golden}
-    \caption{A figure with a caption that runs for more than one line.
-        Example image is usually available through the \texttt{mwe} package
-        without even mentioning it in the preamble.}
-    \label{fig:experiments}
-\end{figure}
-
-\begin{figure*}[t]
-    \includegraphics[width=0.48\linewidth]{example-image-a} \hfill
-    \includegraphics[width=0.48\linewidth]{example-image-b}
-    \caption {A minimal working example to demonstrate how to place
-        two images side-by-side.}
-\end{figure*}
-
-\subsection{Hyperlinks}
-
-Users of older versions of \LaTeX{} may encounter the following error during compilation:
-\begin{quote}
-    \verb|\pdfendlink| ended up in different nesting level than \verb|\pdfstartlink|.
-\end{quote}
-This happens when pdf\LaTeX{} is used and a citation splits across a page boundary. The best way to fix this is to upgrade \LaTeX{} to 2018-12-01 or later.
-
-\subsection{Citations}
-
-\begin{table*}
-    \centering
-    \begin{tabular}{lll}
-        \hline
-        \textbf{Output}           & \textbf{natbib command} & \textbf{ACL only command} \\
-        \hline
-        \citep{Gusfield:97}       & \verb|\citep|           &                           \\
-        \citealp{Gusfield:97}     & \verb|\citealp|         &                           \\
-        \citet{Gusfield:97}       & \verb|\citet|           &                           \\
-        \citeyearpar{Gusfield:97} & \verb|\citeyearpar|     &                           \\
-        \citeposs{Gusfield:97}    &                         & \verb|\citeposs|          \\
-        \hline
-    \end{tabular}
-    \caption{\label{citation-guide}
-        Citation commands supported by the style file.
-        The style is based on the natbib package and supports all natbib citation commands.
-        It also supports commands defined in previous ACL style files for compatibility.
-    }
-\end{table*}
-
-Table~\ref{citation-guide} shows the syntax supported by the style files.
-We encourage you to use the natbib styles.
-You can use the command \verb|\citet| (cite in text) to get ``author (year)'' citations, like this citation to a paper by \citet{Gusfield:97}.
-You can use the command \verb|\citep| (cite in parentheses) to get ``(author, year)'' citations \citep{Gusfield:97}.
-You can use the command \verb|\citealp| (alternative cite without parentheses) to get ``author, year'' citations, which is useful for using citations within parentheses (e.g. \citealp{Gusfield:97}).
-
-A possessive citation can be made with the command \verb|\citeposs|.
-This is not a standard natbib command, so it is generally not compatible
-with other style files.
-
-\subsection{References}
-
-\nocite{Ando2005,andrew2007scalable,rasooli-tetrault-2015}
-
-The \LaTeX{} and Bib\TeX{} style files provided roughly follow the American Psychological Association format.
-If your own bib file is named \texttt{custom.bib}, then placing the following before any appendices in your \LaTeX{} file will generate the references section for you:
-\begin{quote}
-    \begin{verbatim}
-\bibliography{custom}
-\end{verbatim}
-\end{quote}
-
-You can obtain the complete ACL Anthology as a Bib\TeX{} file from \url{https://aclweb.org/anthology/anthology.bib.gz}.
-To include both the Anthology and your own .bib file, use the following instead of the above.
-\begin{quote}
-    \begin{verbatim}
-\bibliography{anthology,custom}
-\end{verbatim}
-\end{quote}
-
-Please see Section~\ref{sec:bibtex} for information on preparing Bib\TeX{} files.
-
-\subsection{Equations}
-
-An example equation is shown below:
-\begin{equation}
-    \label{eq:example}
-    A = \pi r^2
-\end{equation}
-
-Labels for equation numbers, sections, subsections, figures and tables
-are all defined with the \verb|\label{label}| command and cross references
-to them are made with the \verb|\ref{label}| command.
-
-This an example cross-reference to Equation~\ref{eq:example}.
-
-\subsection{Appendices}
-
-Use \verb|\appendix| before any appendix section to switch the section numbering over to letters. See Appendix~\ref{sec:appendix} for an example.
-
-\section{Bib\TeX{} Files}
-\label{sec:bibtex}
-
-Unicode cannot be used in Bib\TeX{} entries, and some ways of typing special characters can disrupt Bib\TeX's alphabetization. The recommended way of typing special characters is shown in Table~\ref{tab:accents}.
-
-Please ensure that Bib\TeX{} records contain DOIs or URLs when possible, and for all the ACL materials that you reference.
-Use the \verb|doi| field for DOIs and the \verb|url| field for URLs.
-If a Bib\TeX{} entry has a URL or DOI field, the paper title in the references section will appear as a hyperlink to the paper, using the hyperref \LaTeX{} package.
-
-% \section*{Limitations}
+Additionally, for the transformers (Gemma and Pythia), I will use some form of context extension for long-context problems (so something like YaRN or SelfExtend) so that they are still usable.
 
 
-% \section*{Acknowledgments}
+Datasets I will use are similar to previous papers. I'll use the same datasets as \citep{choiMambaDraftersSpeculative2025}: HumanEval, MT-Bench, Alpacca, CNN-DailyMail, MT-Bench, and XSum for typical lengths; as well as LongBench \citep{baiLongBenchBilingualMultitask2024} for testing long-context performance. 
+
+For evaluation, I use the same evaluation metrics as \citep{choiMambaDraftersSpeculative2025}: token throughput --- the number of tokens generated per second during the decode phase --- and average acceptance length --- the average number of drafted tokens accepted per forward pass of the verifier. Also like \citep{choiMambaDraftersSpeculative2025}, I plan to measure the peak memory footprint of each setup at different 
+
+\subsection{Stretch Goals}
+
+As a stretch goal, I might also draft from RecurrentGemma-2B for RecurrentGemma-9B to see how much of a difference the architectural difference between the recurrent and transformer models makes.
+Another stretch goal would be to test other drafter hybrid models, like Jamba \citep{lieberJambaHybridTransformerMamba2024}, and newer target models. 
+Finally, I might include comparisons with self-speculative decoding --- like EAGLE \citep{liEAGLESpeculativeSampling2025} --- but the results of these would likely come from published work due to the training overhead of them.
+
+\section{Performance of Existing Methods}
+
+As for existing comparisons, \citep{holsmanFuzzySpeculativeDecoding2025} used a Gemma2-2B drafter and Gemma2-27B verifier, with average acceptance-length of $2.7$ on HumanEval, one of the benchmarks that I plan to use.
+
+\citep{choiMambaDraftersSpeculative2025} had an average acceptance length of $5.41$ and $3.69$ for Mamba-130M drafting for Pythia-6.9B and Mistral-7B, respectively. The Mamba + Pythia setup is of more relevance since the Mistral verifier required a Mamba model to be pretrained for the Mistral tokenizer, whereas the Pythia model already shared a tokenizer with pretrained Mamba models. 
+
+Compared to the Mamba drafter, I expect the RecurrentGemma drafter to have a higher average accepted length but also higher peak memory footprint and drafting latency due to its local attention. On the other hand, I expect RecurrentGemma to have a higher throughput than a pure transformer for the same reason that \citep{choiMambaDraftersSpeculative2025} saw improve performance from a Mamba drafter: faster drafting speed while not sacrificing drafting quality. I am unsure whether the Mamba drafter will have higher throughput than RecurrentGemma, as it is unclear whether improved drafting from RecurrentGemma will outweigh the speed of Mamba.
+
+\section{Ethical Concerns}
+
+Speculative decoding can have uneven speed-ups across tasks per \citep{sandlerDisparateImpactsSpeculative2025}, which can penalize users in specific fields. Additionally, speculative decoding can penalize users of low-resource languages; this work is among many in speculative decoding that focus on English, limiting inference speed-ups to English speakers along with other high-resource languages \citep{paudelSpeculativeDecodingCurse2026}.
+
+Additionally, this work relies on the use of hybrid language models, which have seen limited adoption compared to transformers. This means that this work is currently limited to only being applicable to a few models like RecurrentGemma, and smaller ones at that. As such, this can limit the improvements from this work to labs that have the scale to pretrain new hybrid models,  
 
 % Bibliography entries for the entire Anthology, followed by custom entries
 %\bibliography{custom,anthology-overleaf-1,anthology-overleaf-2}
 
 % Custom bibliography entries only
 \bibliography{custom}
-
-\appendix
-
-\section{Example Appendix}
-\label{sec:appendix}
-
-This is an appendix.
 
 \end{document}
