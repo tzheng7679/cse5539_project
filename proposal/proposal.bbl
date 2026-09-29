@@ -1,15 +1,15 @@
 \begin{thebibliography}{10}
 \providecommand{\natexlab}[1]{#1}
 
+\bibitem[{Abramovich et~al.(2026)Abramovich, Ashkenazi, Putterman, Chislett, Mitra, Rouhani, Zilberstein, and Geifman}]{abramovichSPEEDBenchUnifiedDiverse2026}
+Talor Abramovich, Maor Ashkenazi, Izzy Putterman, Benjamin Chislett, Tiyasa Mitra, Bita~Darvish Rouhani, Ran Zilberstein, and Yonatan Geifman. 2026.
+\newblock \href {https://doi.org/10.48550/arXiv.2604.09557} {{{SPEED-Bench}}: {{A Unified}} and {{Diverse Benchmark}} for {{Speculative Decoding}}}.
+\newblock \emph{Preprint}, arXiv:2604.09557.
+
 \bibitem[{Bai et~al.(2024)Bai, Lv, Zhang, Lyu, Tang, Huang, Du, Liu, Zeng, Hou, Dong, Tang, and Li}]{baiLongBenchBilingualMultitask2024}
 Yushi Bai, Xin Lv, Jiajie Zhang, Hongchang Lyu, Jiankai Tang, Zhidian Huang, Zhengxiao Du, Xiao Liu, Aohan Zeng, Lei Hou, Yuxiao Dong, Jie Tang, and Juanzi Li. 2024.
 \newblock \href {https://doi.org/10.48550/arXiv.2308.14508} {{{LongBench}}: {{A Bilingual}}, {{Multitask Benchmark}} for {{Long Context Understanding}}}.
 \newblock \emph{Preprint}, arXiv:2308.14508.
-
-\bibitem[{Borobia et~al.(2026)Borobia, {Segu{\'i}-Mas}, and {Tormo-Carb{\'o}}}]{borobiaComponentAwareSelfSpeculativeDecoding2026}
-Hector Borobia, Elies {Segu{\'i}-Mas}, and Guillermina {Tormo-Carb{\'o}}. 2026.
-\newblock \href {https://doi.org/10.48550/arXiv.2605.01106} {Component-{{Aware Self-Speculative Decoding}} in {{Hybrid Language Models}}}.
-\newblock \emph{Preprint}, arXiv:2605.01106.
 
 \bibitem[{Botev et~al.(2024)Botev, De, Smith, Fernando, Muraru, Haroun, Berrada, Pascanu, Sessa, Dadashi, Hussenot, Ferret, Girgin, Bachem, Andreev, Kenealy, Mesnard, Hardin, Bhupatiraju, Pathak, Sifre, Rivi{\`e}re, Kale, Love, Tafti, Joulin, Fiedel, Senter, Chen, Srinivasan, Desjardins, Budden, Doucet, Vikram, Paszke, Gale, Borgeaud, Chen, Brock, Paterson, Brennan, Risdal, Gundluru, Devanathan, Mooney, Chauhan, Culliton, Martins, Bandy, Huntsperger, Cameron, Zucker, Warkentin, Peran, Giang, Ghahramani, Farabet, Kavukcuoglu, Hassabis, Hadsell, Teh, and de~Frietas}]{botevRecurrentGemmaMovingTransformers2024}
 Aleksandar Botev, Soham De, Samuel~L. Smith, Anushan Fernando, George-Cristian Muraru, Ruba Haroun, Leonard Berrada, Razvan Pascanu, Pier~Giuseppe Sessa, Robert Dadashi, L{\'e}onard Hussenot, Johan Ferret, Sertan Girgin, Olivier Bachem, Alek Andreev, Kathleen Kenealy, Thomas Mesnard, Cassidy Hardin, Surya Bhupatiraju, and 43 others. 2024.
@@ -20,11 +20,6 @@ Aleksandar Botev, Soham De, Samuel~L. Smith, Anushan Fernando, George-Cristian M
 Daewon Choi, Seunghyuk Oh, Saket Dingliwal, Jihoon Tack, Kyuyoung Kim, Woomin Song, Seojin Kim, Insu Han, Jinwoo Shin, Aram Galstyan, Shubham Katiyar, and Sravan~Babu Bodapati. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2506.01206} {Mamba {{Drafters}} for {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2506.01206.
-
-\bibitem[{Fu et~al.(2023)Fu, Dao, Saab, Thomas, Rudra, and R{\'e}}]{fuHungryHungryHippos2023}
-Daniel~Y. Fu, Tri Dao, Khaled~K. Saab, Armin~W. Thomas, Atri Rudra, and Christopher R{\'e}. 2023.
-\newblock \href {https://doi.org/10.48550/arXiv.2212.14052} {Hungry {{Hungry Hippos}}: {{Towards Language Modeling}} with {{State Space Models}}}.
-\newblock \emph{Preprint}, arXiv:2212.14052.
 
 \bibitem[{Holsman et~al.(2025)Holsman, Huang, and Dhingra}]{holsmanFuzzySpeculativeDecoding2025}
 Maximilian Holsman, Yukun Huang, and Bhuwan Dhingra. 2025.
@@ -50,5 +45,10 @@ Nirajan Paudel, Michael Ginn, Luc~De Nardi, and Alexis Palmer. 2026.
 Jameson Sandler, Ahmet {\"U}st{\"u}n, Marco Romanelli, Sara Hooker, and Ferdinando Fioretto. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2510.02128} {The {{Disparate Impacts}} of {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2510.02128.
+
+\bibitem[{Team et~al.(2024)Team, Mesnard, Hardin, Dadashi, Bhupatiraju, Pathak, Sifre, Rivi{\`e}re, Kale, Love, Tafti, Hussenot, Sessa, Chowdhery, Roberts, Barua, Botev, {Castro-Ros}, Slone, H{\'e}liou, Tacchetti, Bulanova, Paterson, Tsai, Shahriari, Lan, {Choquette-Choo}, Crepy, Cer, Ippolito, Reid, Buchatskaya, Ni, Noland, Yan, Tucker, Muraru, Rozhdestvenskiy, Michalewski, Tenney, Grishchenko, Austin, Keeling, Labanowski, Lespiau, Stanway, Brennan, Chen, Ferret, Chiu, {Mao-Jones}, Lee, Yu, Millican, Sjoesund, Lee, Dixon, Reid, Miku{\l}a, Wirth, Sharman, Chinaev, Thain, Bachem, Chang, Wahltinez, Bailey, Michel, Yotov, Chaabouni, Comanescu, Jana, Anil, McIlroy, Liu, Mullins, Smith, Borgeaud, Girgin, Douglas, Pandya, Shakeri, De, Klimenko, Hennigan, Feinberg, Stokowiec, Chen, Ahmed, Gong, Warkentin, Peran, Giang, Farabet, Vinyals, Dean, Kavukcuoglu, Hassabis, Ghahramani, Eck, Barral, Pereira, Collins, Joulin, Fiedel, Senter, Andreev, and Kenealy}]{teamGemmaOpenModels2024}
+Gemma Team, Thomas Mesnard, Cassidy Hardin, Robert Dadashi, Surya Bhupatiraju, Shreya Pathak, Laurent Sifre, Morgane Rivi{\`e}re, Mihir~Sanjay Kale, Juliette Love, Pouya Tafti, L{\'e}onard Hussenot, Pier~Giuseppe Sessa, Aakanksha Chowdhery, Adam Roberts, Aditya Barua, Alex Botev, Alex {Castro-Ros}, Ambrose Slone, and 89 others. 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2403.08295} {Gemma: {{Open Models Based}} on {{Gemini Research}} and {{Technology}}}.
+\newblock \emph{Preprint}, arXiv:2403.08295.
 
 \end{thebibliography}
