@@ -5,7 +5,6 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "aiperf",
     "datasets>=5.1.0",
     "huggingface-hub>=1.33.0",
     "ipykernel>=7.4.0",
@@ -27,7 +26,6 @@ build-backend = "uv_build"
 [tool.uv.sources]
 torch = { index = "pytorch" }
 torchvision = { index = "pytorch" }
-aiperf = { git = "https://github.com/ai-dynamo/aiperf.git" }
 
 [[tool.uv.index]]
 name = "pytorch"
