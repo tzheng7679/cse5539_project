@@ -5,11 +5,15 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiperf",
     "datasets>=5.1.0",
+    "huggingface-hub>=1.33.0",
     "ipykernel>=7.4.0",
     "jupyter>=1.1.1",
+    "pyarrow>=26.0.1",
     "torch>=2.14.1",
     "torchvision>=0.29.1",
+    "tqdm>=4.66.5",
     "transformers>=5.19.0",
 ]
 
@@ -23,7 +27,9 @@ build-backend = "uv_build"
 [tool.uv.sources]
 torch = { index = "pytorch" }
 torchvision = { index = "pytorch" }
+aiperf = { git = "https://github.com/ai-dynamo/aiperf.git" }
 
 [[tool.uv.index]]
 name = "pytorch"
 url = "https://download.pytorch.org/whl/cu132"
+explicit = true
