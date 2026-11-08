@@ -1,5 +1,6 @@
 data
 artifacts
 specdec_bench
+*.orig
 .*
 !.gitignore
