@@ -1,26 +1,50 @@
 from pathlib import Path
 
 import pandas as pd
+import torch
 import transformers
 
-from specdec import transformer_speculative_generate_and_eval
+from specdec import qualitative_transformer_speculative_generate_and_eval
 
-import torch
-
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+verifier_name = "openai-community/gpt2-medium"
+drafter_name = "openai-community/gpt2"
+out_path = Path("data/test/")
+# verifier_name = "google/gemma-7b-it"
+# drafter_name = "google/gemma-2b-it"
+# out_path = Path('data/gemma_gemma_results/')
 
 dataset = pd.read_parquet("data/speed/qualitative")
-verifier = transformers.AutoModelForCausalLM.from_pretrained("google/gemma-7b-it").to(device)
-drafter = transformers.AutoModelForCausalLM.from_pretrained("google/gemma-2b-it").to(device)
-tokenizer = transformers.AutoTokenizer.from_pretrained("google/gemma-2b-it")
+tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
-for i in range(len(dataset)):
-    prob = dataset.iloc[i]
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+verifier = transformers.AutoModelForCausalLM.from_pretrained(verifier_name).to(device)  # type: ignore
+drafter = transformers.AutoModelForCausalLM.from_pretrained(drafter_name).to(device)  # type: ignore
 
-    id = prob['question_id']
-    file = Path(f'data/gemma_gemma_results/{id}.parquet')
-    if not file.exists():
-        token_ids, data = transformer_speculative_generate_and_eval(prob['turns'], verifier, drafter, tokenizer, max_tokens=8192)
-        df = pd.DataFrame(data)
-        df['question_id'] = id
-        df.to_parquet(file)
+for i in range(10):
+    problem = dataset.iloc[i]
+
+    id = problem["question_id"]
+    cycles_file = out_path / (f"cycles/{id}.parquet")
+    metadata_file = out_path / (f"metadata/{id}.parquet")
+    cycles_file.parent.mkdir(parents=True, exist_ok=True)
+    metadata_file.parent.mkdir(parents=True, exist_ok=True)
+    if not cycles_file.exists() or not metadata_file.exists():
+        token_ids, data, metadata = (
+            qualitative_transformer_speculative_generate_and_eval(
+                problem["turns"],
+                verifier,
+                drafter,
+                tokenizer,
+                gamma=5,
+                stop_token_id=tokenizer.eos_token_id,
+                max_tokens=verifier.config.max_position_embeddings,
+            )
+        )
+
+        cycles_df = pd.DataFrame(data)
+        cycles_df["question_id"] = id
+        cycles_df.to_parquet(cycles_file)
+
+        metadata_df = pd.DataFrame(metadata)
+        metadata_df["question_id"] = id
+        metadata_df.to_parquet(metadata_file)

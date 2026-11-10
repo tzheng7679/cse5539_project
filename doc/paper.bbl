@@ -1,4 +1,4 @@
-\begin{thebibliography}{10}
+\begin{thebibliography}{13}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Abramovich et~al.(2026)Abramovich, Ashkenazi, Putterman, Chislett, Mitra, Rouhani, Zilberstein, and Geifman}]{abramovichSPEEDBenchUnifiedDiverse2026}
@@ -16,6 +16,16 @@ Aleksandar Botev, Soham De, Samuel~L. Smith, Anushan Fernando, George-Cristian M
 \newblock \href {https://doi.org/10.48550/arXiv.2404.07839} {{{RecurrentGemma}}: {{Moving Past Transformers}} for {{Efficient Open Language Models}}}.
 \newblock \emph{Preprint}, arXiv:2404.07839.
 
+\bibitem[{Cai et~al.(2024)Cai, Li, Geng, Peng, Lee, Chen, and Dao}]{caiMedusaSimpleLLM2024}
+Tianle Cai, Yuhong Li, Zhengyang Geng, Hongwu Peng, Jason~D. Lee, Deming Chen, and Tri Dao. 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2401.10774} {Medusa: Simple {{LLM}} inference acceleration framework with multiple decoding heads}.
+\newblock \emph{Preprint}, arXiv:2401.10774.
+
+\bibitem[{Chen et~al.(2023)Chen, Borgeaud, Irving, Lespiau, Sifre, and Jumper}]{chenAcceleratingLargeLanguage2023}
+Charlie Chen, Sebastian Borgeaud, Geoffrey Irving, Jean-Baptiste Lespiau, Laurent Sifre, and John Jumper. 2023.
+\newblock \href {https://doi.org/10.48550/arXiv.2302.01318} {Accelerating large language model decoding with speculative sampling}.
+\newblock \emph{Preprint}, arXiv:2302.01318.
+
 \bibitem[{Choi et~al.(2025)Choi, Oh, Dingliwal, Tack, Kim, Song, Kim, Han, Shin, Galstyan, Katiyar, and Bodapati}]{choiMambaDraftersSpeculative2025}
 Daewon Choi, Seunghyuk Oh, Saket Dingliwal, Jihoon Tack, Kyuyoung Kim, Woomin Song, Seojin Kim, Insu Han, Jinwoo Shin, Aram Galstyan, Shubham Katiyar, and Sravan~Babu Bodapati. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2506.01206} {Mamba {{Drafters}} for {{Speculative Decoding}}}.
@@ -25,6 +35,11 @@ Daewon Choi, Seunghyuk Oh, Saket Dingliwal, Jihoon Tack, Kyuyoung Kim, Woomin So
 Maximilian Holsman, Yukun Huang, and Bhuwan Dhingra. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2502.20704} {Fuzzy {{Speculative Decoding}} for a {{Tunable Accuracy-Runtime Tradeoff}}}.
 \newblock \emph{Preprint}, arXiv:2502.20704.
+
+\bibitem[{Leviathan et~al.(2023)Leviathan, Kalman, and Matias}]{leviathanFastInferenceTransformers2023}
+Yaniv Leviathan, Matan Kalman, and Yossi Matias. 2023.
+\newblock \href {https://doi.org/10.48550/arXiv.2211.17192} {Fast inference from transformers via speculative decoding}.
+\newblock \emph{Preprint}, arXiv:2211.17192.
 
 \bibitem[{Li et~al.(2025)Li, Wei, Zhang, and Zhang}]{liEAGLESpeculativeSampling2025}
 Yuhui Li, Fangyun Wei, Chao Zhang, and Hongyang Zhang. 2025.
@@ -46,9 +61,9 @@ Jameson Sandler, Ahmet {\"U}st{\"u}n, Marco Romanelli, Sara Hooker, and Ferdinan
 \newblock \href {https://doi.org/10.48550/arXiv.2510.02128} {The {{Disparate Impacts}} of {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2510.02128.
 
-\bibitem[{Team et~al.(2024)Team, Mesnard, Hardin, Dadashi, Bhupatiraju, Pathak, Sifre, Rivi{\`e}re, Kale, Love, Tafti, Hussenot, Sessa, Chowdhery, Roberts, Barua, Botev, {Castro-Ros}, Slone, H{\'e}liou, Tacchetti, Bulanova, Paterson, Tsai, Shahriari, Lan, {Choquette-Choo}, Crepy, Cer, Ippolito, Reid, Buchatskaya, Ni, Noland, Yan, Tucker, Muraru, Rozhdestvenskiy, Michalewski, Tenney, Grishchenko, Austin, Keeling, Labanowski, Lespiau, Stanway, Brennan, Chen, Ferret, Chiu, {Mao-Jones}, Lee, Yu, Millican, Sjoesund, Lee, Dixon, Reid, Miku{\l}a, Wirth, Sharman, Chinaev, Thain, Bachem, Chang, Wahltinez, Bailey, Michel, Yotov, Chaabouni, Comanescu, Jana, Anil, McIlroy, Liu, Mullins, Smith, Borgeaud, Girgin, Douglas, Pandya, Shakeri, De, Klimenko, Hennigan, Feinberg, Stokowiec, Chen, Ahmed, Gong, Warkentin, Peran, Giang, Farabet, Vinyals, Dean, Kavukcuoglu, Hassabis, Ghahramani, Eck, Barral, Pereira, Collins, Joulin, Fiedel, Senter, Andreev, and Kenealy}]{teamGemmaOpenModels2024}
-Gemma Team, Thomas Mesnard, Cassidy Hardin, Robert Dadashi, Surya Bhupatiraju, Shreya Pathak, Laurent Sifre, Morgane Rivi{\`e}re, Mihir~Sanjay Kale, Juliette Love, Pouya Tafti, L{\'e}onard Hussenot, Pier~Giuseppe Sessa, Aakanksha Chowdhery, Adam Roberts, Aditya Barua, Alex Botev, Alex {Castro-Ros}, Ambrose Slone, and 89 others. 2024.
-\newblock \href {https://doi.org/10.48550/arXiv.2403.08295} {Gemma: {{Open Models Based}} on {{Gemini Research}} and {{Technology}}}.
-\newblock \emph{Preprint}, arXiv:2403.08295.
+\bibitem[{Yang et~al.(2026)Yang, Du, Zhang, Wang, Pang, Du, and An}]{yangLongSpecLongContextLossless2026}
+Penghui Yang, Cunxiao Du, Fengzhuo Zhang, Haonan Wang, Tianyu Pang, Chao Du, and Bo~An. 2026.
+\newblock \href {https://doi.org/10.48550/arXiv.2502.17421} {{{LongSpec}}: Long-context lossless speculative decoding with efficient drafting and verification}.
+\newblock \emph{Preprint}, arXiv:2502.17421.
 
 \end{thebibliography}

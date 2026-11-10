@@ -31,13 +31,16 @@
 % for fancy/cramped lists
 \usepackage{enumitem}
 
+% because we need the maths
+\usepackage{amsmath}
+
 % If the title and author information does not fit in the area allocated, uncomment the following
 %
 %\setlength\titlebox{<dim>}
 %
 % and set <dim> to something 5cm or larger.
 
-\title{Project Proposal}
+\title{Project Midpoint Report}
 
 % Author information can be set in various styles:
 % For several authors from the same institution:
@@ -102,35 +105,59 @@
 % \begin{abstract}
 % \end{abstract}
 
-\section{Project Goals}
+\section{Project Goals/Introduction?}
 
-The goal of this project is to measure the performance of using a hybrid drafter model on transformer targets in speculative decoding.
-This goal deals with the latency of inference on large transformers due to a high memory footprint. Using speculative decoding can amortize the weight-loading operations for large target models across multiple drafting steps. Hybrid models can further decrease memory usage by using fewer memory-intensive attention layers and replacing them with recurrent layers, which use a constant-size state. Hybrid models can also address weaknesses of pure recurrent models at long context lengths, which can struggle with recall since they cannot attend to past tokens and have a finite state space.
-For this reason, hybrid models provide an alternative to transformers and SSMs for drafter models. However, though speculative decoding has been performed with transformer and recurrent drafters for a transformer, there has been no work done on using a \textit{hybrid model as a drafter} for a transformer.
+The goal of this project is to measure the performance of using a hybrid drafter model on transformer verifiers in speculative decoding.
 
-As such, this project will test the viability of hybrid models as drafters, measured by token throughput and acceptance length across task lengths, and whether hybrids significantly improve over transformer and recurrent drafters in throughput and drafting accuracy, respectively.
+Large transformers experience inference latency to a high memory footprint, particularly from transferring cached key and queries from HBM. 
+Speculative decoding (SD) can amortize decoding from large verifier models across multiple drafting steps by using a smaller drafter model to, reducing the number of forward passes through the verifier model \citep{leviathanFastInferenceTransformers2023,chenAcceleratingLargeLanguage2023}.
+However, SD can result in negligible gains or even slowdowns due to poor drafting quality \citep{yangLongSpecLongContextLossless2026}.
+
+Further speed-ups have been achieved with decoding from a Mamba model \citep{choiMambaDraftersSpeculative2025}.
+Mamba avoids the memory bottleneck in attention by instead using constant-memory state.
+However, it has not been tested whether these speed-ups persist for input sequences longer than 8k tokens.
+
+Hybrid models, like SSM models, address the memory bottleneck by using a state. Some memory-intensive attention layers (linear memory with sequence length) are replaced with recurrent layers (constant memory with sequence length).
+Hybrid models also address the long context performance of purely recurrent SSM models, which can struggle with recall since they cannot attend to past tokens. \citep{botevRecurrentGemmaMovingTransformers2024,lieberJambaHybridTransformerMamba2024}.
+
+For this reason, hybrid models provide an alternative to transformers and SSMs for drafter models. However, though SD has been performed with transformer and recurrent drafters for a transformer, there has been no work done on using a \textit{hybrid model as a drafter} for a transformer.
+
+As such, I test the viability of hybrid models as drafters, measured by token throughput and acceptance length across task lengths, and whether hybrids significantly improve over transformer and recurrent drafters in throughput and drafting accuracy, respectively.
 
 \subsection{Related Work}
 
 \paragraph{Mamba as a Speculative Decoder}
 \citet{choiMambaDraftersSpeculative2025} used Mamba (130M parameters) as a speculative decoder, which decreased memory usage while having similar average acceptance lengths to much larger transformers (410M), and higher compared to similarly sized transformers.
 
-\paragraph{Efficient Speculative Decoding} Smaller speculative decoders have also been developed, like EAGLE \citep{liEAGLESpeculativeSampling2025}. Generally, they use variations of a drafter head on top of the model. While these are lightweight and performant, they are model-specific and still require training.
+\paragraph{Efficient Speculative Decoding} Smaller speculative decoders have also been developed, like Medusa \citep{caiMedusaSimpleLLM2024} and EAGLE \citep{liEAGLESpeculativeSampling2025}. Generally, they use variations of a drafter head on top of the model. While these are lightweight and performant, they are model-specific and require training.
 
 \section{Methods}
 
-This project will first use RecurrentGemma-2B \citep{botevRecurrentGemmaMovingTransformers2024} as a drafter for the 7B parameter model Gemma-1 family \citep{teamGemmaOpenModels2024}.
-These models were chosen since they share a vocabulary, pretraining recipe, and architectural style.
+In regular decoding, a verifier model $M_T$ on prefix input sequence $x_{1:n} = (x_1, x_2, \dots x_n)$ will autoregressively generate $x_{n + i} \sim M_T(\cdot | x_{1:n})$.
 
-For baselines, I will compare the RecurrentGemma Drafter + Gemma Verifier with:
+Under linear/chain speculative decoding, a drafter model $M_D$ is paired with the verifier model. For draft length $\gamma$, SD samples draft tokens $d_{n+i} \sim M_D(\cdot | x_{1:n}, d_{n:n+i-1})$ for $i \in \{1, 2, \dots, \gamma\}$.
+Then, the verifier model checks if each $x$ that it would have selected matches the drafted token, $x_{n + i} = d_{n + i}$. If any token does not match, the number of tokens accepted is $b = \left[\operatorname*{argmin}_{i}(x_i \neq \hat{x}_i)\right] - 1$; otherwise, $b = \gamma$. The first $b$ tokens are accepted and added to the prefix, as well as the non-matching verifier token $x = (x_{1:n}, d_{n+1:n+b}, x_{n+b+1})$. This verifier token $x_{n+b+1}$ exists regardless of how many drafter tokens are accepted; if any of the drafter token is rejected, $x_{n+b+1}$ is the first token that the drafter failed to match $d_{n+b+1} \neq x_{n+b+1}$.
 
-\paragraph{Gemma Drafter + Gemma Verifier} This would be a 2B Gemma-1 model drafting for a 7B Gemma-1 model. This is a baseline for a pure transformer drafter. 
-\paragraph{Mamba Drafter + Pythia Verifier} This serves as a baseline for using just Mamba, and is a similar setup to \citet{choiMambaDraftersSpeculative2025}. I will reference the results from the previous work, but they will likely differ since their main results use a Mamba drafter with a tree search algorithm. For my work, I plan to use greedy drafting with greedy matching or rejection sampling ($T = 1$).
+SD can speed up verifier model decoding as it reduces the number of KV cache loads per token generated. As long as a significant number of drafter tokens are accepted, one KV cache load from the verifier model can be used for the generation over multiple tokens, with the drafter model's KV values used during the drafting of each token.
+Since $M_D$ is typically smaller than $M_T$ and requires a smaller KV cache, this can speed up decoding overall. 
+
+\subsection{Models}
+
+\paragraph{RecurrentGemma-2B-it Drafter + Gemma2-9B-it} This is the main interest, since RecurrentGemma is a hybrid family of models \citep{botevRecurrentGemmaMovingTransformers2024}. These models were chosen since they share a vocabulary, similar pretraining recipe, and architectural style. Other hybrid models are not trained in alignment with transformer models or don't share a tokenizer with a transformer, like Jamba \citep{lieberJambaHybridTransformerMamba2024}. Such a setup would require fine-tuning or cross-tokenizer generation (things that I don't have the time, compute, or energy to do). 
+
+\subsubsection*{Baselines}
+
+\paragraph{Gemma2 Drafter + Gemma2 Verifier} This is a baseline, with a Gemma2-2B-it drafter with the same Gemma2-9B-it verifier, using a transformer drafter and verifier.
+
+\paragraph{Mamba Drafter + Pythia Verifier} This serves as a baseline for using just Mamba from \citet{choiMambaDraftersSpeculative2025}. I will reference the results from the previous work, but they will likely differ from my setup, since their main results use a Mamba drafter with a tree search algorithm. For my work, I plan to use greedy drafting with greedy matching or rejection sampling ($T = 1$).
+
+Notably, this project uses the Gemma2 family of models, which alternates between global attention and sliding-window attention layers. The latter can only attend to 4k tokens, half of the traditional global attention layers of the model. While this makes Gemma2 closer to a hybrid model than some transformer models, it still is representative of traditional transformers, having identical attention windows to a pure transformer for less than 4k tokens and not utilizing a state, like RecurrentGemma. It also is more representative of modern models compared to its pure-global-attention predecessor, Gemma1, as it is more competitive on benchmarks.
 
 I plan to implement each of these 3 setups myself so I can compare the throughput of each on the same hardware. These will be tested initially with draft length $\gamma = 5$ and at temperatures $0$ and $1$, also analogous to \citet{choiMambaDraftersSpeculative2025}.
 
-Additionally, for the transformers (Gemma and Pythia), I will use some form of context extension for long-context problems --- like YaRN or SelfExtend --- so that they are still usable.
+Additionally, for the transformers (Gemma2 and Pythia), I will use some form of context extension for long-context problems --- like YaRN or SelfExtend --- so that they are still usable.
 
+\subsection{Datasets}
 Datasets I plan to use are those from \citet{choiMambaDraftersSpeculative2025}: HumanEval, Alpaca, CNN-DailyMail, MT-Bench, and XSum for ordinary lengths. Additionally, I plan on using LongBench \citep{baiLongBenchBilingualMultitask2024} for long-context performance.
 
 This project might also try benchmarking with SPEED-Bench \citep{abramovichSPEEDBenchUnifiedDiverse2026}, as it contains subsets of the datasets in \citet{choiMambaDraftersSpeculative2025} for both drafting quality and throughput metrics. However, this is (1) a relatively new benchmark from April 2026 
@@ -141,8 +168,8 @@ For evaluation, I use the same evaluation metrics as \citet{choiMambaDraftersSpe
 \subsection{Stretch Goals}
 
 As a stretch goal, I might draft from RecurrentGemma-2B for RecurrentGemma-9B to see what difference the recurrent vs. transformer architecture makes.
-Another stretch goal would be to test other drafter hybrid models, like Jamba \citep{lieberJambaHybridTransformerMamba2024}, and newer target models. 
-Finally, I might include comparisons with self-speculative decoding --- like EAGLE \citep{liEAGLESpeculativeSampling2025} --- but the results of these would likely come from published work due to the training overhead of them.
+Another stretch goal would be to test other drafter hybrid models, like Jamba \citep{lieberJambaHybridTransformerMamba2024}, and newer verifier models. 
+Finally, I might include comparisons with self-speculative decoding --- like Medusa \citep{caiMedusaSimpleLLM2024} and EAGLE \citep{liEAGLESpeculativeSampling2025} --- but the results of these would likely come from published work due to the training overhead of them.
 
 \section{Performance of Existing Methods}
 
@@ -154,7 +181,7 @@ Compared to the Mamba drafter, I expect the RecurrentGemma drafter to have a hig
 
 \section{Ethical Concerns}
 
-Speculative decoding can have uneven speed-ups across tasks per \citet{sandlerDisparateImpactsSpeculative2025}, which can penalize users in specific fields. Additionally, speculative decoding can penalize users of low-resource languages; this work is among many in speculative decoding that focus on English, limiting inference speed-ups to English speakers along with other high-resource languages \citep{paudelSpeculativeDecodingCurse2026}.
+Speculative decoding can have uneven speed-ups across tasks per \citet{sandlerDisparateImpactsSpeculative2025}, which can penalize users in specific fields. Additionally, SD can penalize users of low-resource languages; this work is among many in SD that focus on English, limiting inference speed-ups to English speakers along with other high-resource languages \citep{paudelSpeculativeDecodingCurse2026}.
 
 Furthermore, this work relies on the use of hybrid language models, which have seen limited adoption compared to transformers. This means that this work is currently limited to only being applicable to a few models like RecurrentGemma, and smaller ones at that. As such, this can limit the improvements from this work to those with the scale to pretrain new hybrid models.  
 
@@ -162,6 +189,6 @@ Furthermore, this work relies on the use of hybrid language models, which have s
 %\bibliography{custom,anthology-overleaf-1,anthology-overleaf-2}
 
 % Custom bibliography entries only
-\bibliography{custom}
+\bibliography{Project}
 
 \end{document}
