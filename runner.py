@@ -8,9 +8,9 @@ from specdec import qualitative_transformer_speculative_generate_and_eval
 
 # verifier_name = "openai-community/gpt2-medium"
 # drafter_name = "openai-community/gpt2"
-verifier_name = "google/gemma-3-1b-it"
-drafter_name =  "google/gemma-3-270m-it"
-out_path = Path("data/test/")
+verifier_name = "google/gemma-2-9b-it"
+drafter_name =  "google/gemma-2-2b-it"
+out_path = Path("data/v_gemma2_d_gemma2/")
 # verifier_name = "google/gemma-7b-it"
 # drafter_name = "google/gemma-2b-it"
 # out_path = Path('data/gemma_gemma_results/')
@@ -22,7 +22,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 verifier = transformers.AutoModelForCausalLM.from_pretrained(verifier_name).to(device)  # type: ignore
 drafter = transformers.AutoModelForCausalLM.from_pretrained(drafter_name).to(device)  # type: ignore
 
-for i in range(2, 10):
+for i in range(len(dataset)):
     problem = dataset.iloc[i]
 
     id = problem["question_id"]

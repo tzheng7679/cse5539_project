@@ -51,7 +51,9 @@ def qualitative_transformer_speculative_generate_and_eval(
     """How long the string was since the last apply_chat_template call"""
 
     drafter_cache = DynamicCache()
+    drafter_cache.activate_past_recording()
     verifier_cache = DynamicCache()
+    verifier_cache.activate_past_recording()
     # Explicitly initialize position 0 with exactly one BOS if the model family uses one
     curr_ids = torch.empty((1, 0), device=device, dtype=torch.long)
 
