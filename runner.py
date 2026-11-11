@@ -6,8 +6,10 @@ import transformers
 
 from specdec import qualitative_transformer_speculative_generate_and_eval
 
-verifier_name = "openai-community/gpt2-medium"
-drafter_name = "openai-community/gpt2"
+# verifier_name = "openai-community/gpt2-medium"
+# drafter_name = "openai-community/gpt2"
+verifier_name = "google/gemma-3-1b-it"
+drafter_name =  "google/gemma-3-270m-it"
 out_path = Path("data/test/")
 # verifier_name = "google/gemma-7b-it"
 # drafter_name = "google/gemma-2b-it"
@@ -20,7 +22,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 verifier = transformers.AutoModelForCausalLM.from_pretrained(verifier_name).to(device)  # type: ignore
 drafter = transformers.AutoModelForCausalLM.from_pretrained(drafter_name).to(device)  # type: ignore
 
-for i in range(10):
+for i in range(2, 10):
     problem = dataset.iloc[i]
 
     id = problem["question_id"]
@@ -36,7 +38,7 @@ for i in range(10):
                 drafter,
                 tokenizer,
                 gamma=5,
-                stop_token_id=tokenizer.eos_token_id,
+                stop_token_id=tokenizer.convert_tokens_to_ids('<end_of_turn>'),
                 max_tokens=verifier.config.max_position_embeddings,
             )
         )

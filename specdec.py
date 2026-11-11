@@ -99,7 +99,7 @@ def qualitative_transformer_speculative_generate_and_eval(
             ).to(device)
 
         curr_ids = torch.concat((curr_ids, template_and_prompt_ids), dim=-1)
-        pre_content_len = curr_ids.shape[-1]
+        pre_content_ids_len = curr_ids.shape[-1]
 
         # ==================================================================
         # DRAFTER PREFILL
@@ -275,10 +275,10 @@ def qualitative_transformer_speculative_generate_and_eval(
             messages.append(
                 {
                     "role": "assistant",
-                    "content": tokenizer.decode(curr_ids[pre_content_len:]),
+                    "content": tokenizer.decode(curr_ids[:, pre_content_ids_len:])[0], 
                 }
             )
-            prev_str_len = len(tokenizer.decode(curr_ids))
+            prev_str_len = len(tokenizer.decode(curr_ids)[0].rstrip()) # strip, since apply_chat_template will strip too
 
         # at end of turn, add metadata stats
         end_turn_event.record()
