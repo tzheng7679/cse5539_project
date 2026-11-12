@@ -1,8 +1,9 @@
-__pycache__
-Speed-Bench
-data
-artifacts
-specdec_bench
+!.gitignore
 *.orig
 .*
-!.gitignore
+.ipynb_checkpoints
+Speed-Bench
+__pycache__
+artifacts
+data
+specdec_bench

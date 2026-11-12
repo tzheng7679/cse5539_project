@@ -34,6 +34,43 @@
   file = {/home/tony-zheng/Zotero/storage/DKHDZS2N/Bai et al. - 2024 - LongBench A Bilingual, Multitask Benchmark for Long Context Understanding.pdf;/home/tony-zheng/Zotero/storage/C68VPHN2/2308.html}
 }
 
+@inproceedings{baiMTBench101FineGrainedBenchmark2024,
+  title = {{{MT}}-Bench-101: A Fine-Grained Benchmark for Evaluating Large Language Models in Multi-Turn Dialogues},
+  shorttitle = {{{MT}}-Bench-101},
+  booktitle = {Proceedings of the 62nd {{Annual Meeting}} of the {{Association}} for {{Computational Linguistics}} ({{Volume}} 1: {{Long Papers}})},
+  author = {Bai, Ge and Liu, Jie and Bu, Xingyuan and He, Yancheng and Liu, Jiaheng and Zhou, Zhanhui and Lin, Zhuoran and Su, Wenbo and Ge, Tiezheng and Zheng, Bo and Ouyang, Wanli},
+  year = 2024,
+  eprint = {2402.14762},
+  primaryclass = {cs.CL},
+  pages = {7421--7454},
+  doi = {10.18653/v1/2024.acl-long.401},
+  urldate = {2026-11-11},
+  abstract = {The advent of Large Language Models (LLMs) has drastically enhanced dialogue systems. However, comprehensively evaluating the dialogue abilities of LLMs remains a challenge. Previous benchmarks have primarily focused on single-turn dialogues or provided coarse-grained and incomplete assessments of multi-turn dialogues, overlooking the complexity and fine-grained nuances of real-life dialogues. To address this issue, we introduce MT-Bench-101, specifically designed to evaluate the fine-grained abilities of LLMs in multi-turn dialogues. By conducting a detailed analysis of real multi-turn dialogue data, we construct a three-tier hierarchical ability taxonomy comprising 4208 turns across 1388 multi-turn dialogues in 13 distinct tasks. We then evaluate 21 popular LLMs based on MT-Bench-101, conducting comprehensive analyses from both ability and task perspectives and observing differing trends in LLMs performance across dialogue turns within various tasks. Further analysis indicates that neither utilizing common alignment techniques nor chat-specific designs has led to obvious enhancements in the multi-turn abilities of LLMs. Extensive case studies suggest that our designed tasks accurately assess the corresponding multi-turn abilities. The data and code are available at \textbackslash url\textbraceleft https://github.com/mtbench101/mt-bench-101\textbraceright.},
+  archiveprefix = {arXiv},
+  langid = {english},
+  keywords = {Computer Science - Artificial Intelligence,Computer Science - Computation and Language},
+  file = {/home/tony-zheng/Zotero/storage/LL5UENFB/Bai et al. - 2024 - MT-bench-101 a fine-grained benchmark for evaluating large language models in multi-turn dialogues.pdf;/home/tony-zheng/Zotero/storage/BWXBXEY4/2402.html}
+}
+
+@misc{ben-kishDeciMambaExploringLength2025,
+  title = {{{DeciMamba}}: Exploring the Length Extrapolation Potential of Mamba},
+  shorttitle = {{{DeciMamba}}},
+  author = {{Ben-Kish}, Assaf and Zimerman, Itamar and {Abu-Hussein}, Shady and Cohen, Nadav and Globerson, Amir and Wolf, Lior and Giryes, Raja},
+  year = 2025,
+  month = apr,
+  number = {arXiv:2406.14528},
+  eprint = {2406.14528},
+  primaryclass = {cs.LG},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2406.14528},
+  urldate = {2026-11-11},
+  abstract = {Long-range sequence processing poses a significant challenge for Transformers due to their quadratic complexity in input length. A promising alternative is Mamba, which demonstrates high performance and achieves Transformer-level capabilities while requiring substantially fewer computational resources. In this paper we explore the length-generalization capabilities of Mamba, which we find to be relatively limited. Through a series of visualizations and analyses we identify that the limitations arise from a restricted effective receptive field, dictated by the sequence length used during training. To address this constraint, we introduce DeciMamba, a context-extension method specifically designed for Mamba. This mechanism, built on top of a hidden filtering mechanism embedded within the S6 layer, enables the trained model to extrapolate well even without additional training. Empirical experiments over real-world long-range NLP tasks show that DeciMamba can extrapolate to context lengths that are significantly longer than the ones seen during training, while enjoying faster inference.},
+  archiveprefix = {arXiv},
+  langid = {english},
+  keywords = {Computer Science - Artificial Intelligence,Computer Science - Machine Learning},
+  file = {/home/tony-zheng/Zotero/storage/VDIYQ5TP/Ben-Kish et al. - 2025 - DeciMamba exploring the length extrapolation potential of mamba.pdf;/home/tony-zheng/Zotero/storage/W9YVSGHF/2406.html}
+}
+
 @misc{borobiaComponentAwareSelfSpeculativeDecoding2026,
   title = {Component-{{Aware Self-Speculative Decoding}} in {{Hybrid Language Models}}},
   author = {Borobia, Hector and {Segu{\'i}-Mas}, Elies and {Tormo-Carb{\'o}}, Guillermina},
@@ -335,6 +372,25 @@
   file = {/home/tony-zheng/Zotero/storage/73TD6HFU/Waleffe et al. - 2024 - An empirical study of mamba-based language models.pdf;/home/tony-zheng/Zotero/storage/X9GLDKE8/2406.html}
 }
 
+@misc{wangMMLUproMoreRobust2024,
+  title = {{{MMLU}}-pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark},
+  shorttitle = {{{MMLU}}-Pro},
+  author = {Wang, Yubo and Ma, Xueguang and Zhang, Ge and Ni, Yuansheng and Chandra, Abhranil and Guo, Shiguang and Ren, Weiming and Arulraj, Aaran and He, Xuan and Jiang, Ziyan and Li, Tianle and Ku, Max and Wang, Kai and Zhuang, Alex and Fan, Rongqi and Yue, Xiang and Chen, Wenhu},
+  year = 2024,
+  month = nov,
+  number = {arXiv:2406.01574},
+  eprint = {2406.01574},
+  primaryclass = {cs.CL},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2406.01574},
+  urldate = {2026-11-11},
+  abstract = {In the age of large-scale language models, benchmarks like the Massive Multitask Language Understanding (MMLU) have been pivotal in pushing the boundaries of what AI can achieve in language comprehension and reasoning across diverse domains. However, as models continue to improve, their performance on these benchmarks has begun to plateau, making it increasingly difficult to discern differences in model capabilities. This paper introduces MMLU-Pro, an enhanced dataset designed to extend the mostly knowledge-driven MMLU benchmark by integrating more challenging, reasoning-focused questions and expanding the choice set from four to ten options. Additionally, MMLU-Pro eliminates the trivial and noisy questions in MMLU. Our experimental results show that MMLU-Pro not only raises the challenge, causing a significant drop in accuracy by 16\% to 33\% compared to MMLU but also demonstrates greater stability under varying prompts. With 24 different prompt styles tested, the sensitivity of model scores to prompt variations decreased from 4-5\% in MMLU to just 2\% in MMLU-Pro. Additionally, we found that models utilizing Chain of Thought (CoT) reasoning achieved better performance on MMLU-Pro compared to direct answering, which is in stark contrast to the findings on the original MMLU, indicating that MMLU-Pro includes more complex reasoning questions. Our assessments confirm that MMLU-Pro is a more discriminative benchmark to better track progress in the field.},
+  archiveprefix = {arXiv},
+  langid = {english},
+  keywords = {Computer Science - Computation and Language},
+  file = {/home/tony-zheng/Zotero/storage/LKD7MBEV/Wang et al. - 2024 - MMLU-pro a more robust and challenging multi-task language understanding benchmark.pdf;/home/tony-zheng/Zotero/storage/4PG3RYJP/2406.html}
+}
+
 @misc{wuSTreeSpeculativeTree2025a,
   title = {{{STree}}: {{Speculative Tree Decoding}} for {{Hybrid State-Space Models}}},
   shorttitle = {{{STree}}},
@@ -352,6 +408,25 @@
   langid = {english},
   keywords = {Computer Science - Artificial Intelligence,Computer Science - Machine Learning},
   file = {/home/tony-zheng/Zotero/storage/YI829PHX/Wu et al. - 2025 - STree Speculative Tree Decoding for Hybrid State-Space Models.pdf;/home/tony-zheng/Zotero/storage/QU56GZDV/2505.html}
+}
+
+@misc{xiaUnlockingEfficiencyLarge2024,
+  title = {Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding},
+  shorttitle = {Unlocking Efficiency in Large Language Model Inference},
+  author = {Xia, Heming and Yang, Zhe and Dong, Qingxiu and Wang, Peiyi and Li, Yongqi and Ge, Tao and Liu, Tianyu and Li, Wenjie and Sui, Zhifang},
+  year = 2024,
+  month = jun,
+  number = {arXiv:2401.07851},
+  eprint = {2401.07851},
+  primaryclass = {cs.CL},
+  publisher = {arXiv},
+  doi = {10.48550/arXiv.2401.07851},
+  urldate = {2026-11-11},
+  abstract = {To mitigate the high inference latency stemming from autoregressive decoding in Large Language Models (LLMs), Speculative Decoding has emerged as a novel decoding paradigm for LLM inference. In each decoding step, this method first drafts several future tokens efficiently and then verifies them in parallel. Unlike autoregressive decoding, Speculative Decoding facilitates the simultaneous decoding of multiple tokens per step, thereby accelerating inference. This paper presents a comprehensive overview and analysis of this promising decoding paradigm. We begin by providing a formal definition and formulation of Speculative Decoding. Then, we organize in-depth discussions on its key facets, such as drafter selection and verification strategies. Furthermore, we present a comparative analysis of leading methods under third-party testing environments. We aim for this work to serve as a catalyst for further research on Speculative Decoding, ultimately contributing to more efficient LLM inference.},
+  archiveprefix = {arXiv},
+  langid = {english},
+  keywords = {Computer Science - Computation and Language},
+  file = {/home/tony-zheng/Zotero/storage/BFKZXWMQ/Xia et al. - 2024 - Unlocking efficiency in large language model inference a comprehensive survey of speculative decodi.pdf;/home/tony-zheng/Zotero/storage/CI5NJBQY/2401.html}
 }
 
 @misc{yangLongSpecLongContextLossless2026,

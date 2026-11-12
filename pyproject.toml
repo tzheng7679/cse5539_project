@@ -31,3 +31,22 @@ torchvision = { index = "pytorch" }
 name = "pytorch"
 url = "https://download.pytorch.org/whl/cu132"
 explicit = true
+
+[tool.ruff]
+# Discover notebooks along with python files
+extend-include = ["*.ipynb"]
+
+# A moderate line-length (e.g., 88) helps keep pipelines readable
+line-length = 88
+
+[tool.ruff.lint]
+# Enable standard checks, import sorting, and pandas-vet
+extend-select = ["E", "F", "I", "UP", "PD"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebooks often print intermediate results in cells
+"*.ipynb" = ["T201"]
+
+[tool.ruff.format]
+# Keep magic trailing commas to protect multiline call chains
+skip-magic-trailing-comma = false

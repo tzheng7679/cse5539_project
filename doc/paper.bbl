@@ -1,4 +1,4 @@
-\begin{thebibliography}{13}
+\begin{thebibliography}{16}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Abramovich et~al.(2026)Abramovich, Ashkenazi, Putterman, Chislett, Mitra, Rouhani, Zilberstein, and Geifman}]{abramovichSPEEDBenchUnifiedDiverse2026}
@@ -6,10 +6,15 @@ Talor Abramovich, Maor Ashkenazi, Izzy Putterman, Benjamin Chislett, Tiyasa Mitr
 \newblock \href {https://doi.org/10.48550/arXiv.2604.09557} {{{SPEED-Bench}}: {{A Unified}} and {{Diverse Benchmark}} for {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2604.09557.
 
-\bibitem[{Bai et~al.(2024)Bai, Lv, Zhang, Lyu, Tang, Huang, Du, Liu, Zeng, Hou, Dong, Tang, and Li}]{baiLongBenchBilingualMultitask2024}
-Yushi Bai, Xin Lv, Jiajie Zhang, Hongchang Lyu, Jiankai Tang, Zhidian Huang, Zhengxiao Du, Xiao Liu, Aohan Zeng, Lei Hou, Yuxiao Dong, Jie Tang, and Juanzi Li. 2024.
-\newblock \href {https://doi.org/10.48550/arXiv.2308.14508} {{{LongBench}}: {{A Bilingual}}, {{Multitask Benchmark}} for {{Long Context Understanding}}}.
-\newblock \emph{Preprint}, arXiv:2308.14508.
+\bibitem[{Bai et~al.(2024)Bai, Liu, Bu, He, Liu, Zhou, Lin, Su, Ge, Zheng, and Ouyang}]{baiMTBench101FineGrainedBenchmark2024}
+Ge~Bai, Jie Liu, Xingyuan Bu, Yancheng He, Jiaheng Liu, Zhanhui Zhou, Zhuoran Lin, Wenbo Su, Tiezheng Ge, Bo~Zheng, and Wanli Ouyang. 2024.
+\newblock \href {https://doi.org/10.18653/v1/2024.acl-long.401} {{{MT}}-bench-101: A fine-grained benchmark for evaluating large language models in multi-turn dialogues}.
+\newblock In \emph{Proceedings of the 62nd {{Annual Meeting}} of the {{Association}} for {{Computational Linguistics}} ({{Volume}} 1: {{Long Papers}})}, pages 7421--7454.
+
+\bibitem[{{Ben-Kish} et~al.(2025){Ben-Kish}, Zimerman, {Abu-Hussein}, Cohen, Globerson, Wolf, and Giryes}]{ben-kishDeciMambaExploringLength2025}
+Assaf {Ben-Kish}, Itamar Zimerman, Shady {Abu-Hussein}, Nadav Cohen, Amir Globerson, Lior Wolf, and Raja Giryes. 2025.
+\newblock \href {https://doi.org/10.48550/arXiv.2406.14528} {{{DeciMamba}}: Exploring the length extrapolation potential of mamba}.
+\newblock \emph{Preprint}, arXiv:2406.14528.
 
 \bibitem[{Botev et~al.(2024)Botev, De, Smith, Fernando, Muraru, Haroun, Berrada, Pascanu, Sessa, Dadashi, Hussenot, Ferret, Girgin, Bachem, Andreev, Kenealy, Mesnard, Hardin, Bhupatiraju, Pathak, Sifre, Rivi{\`e}re, Kale, Love, Tafti, Joulin, Fiedel, Senter, Chen, Srinivasan, Desjardins, Budden, Doucet, Vikram, Paszke, Gale, Borgeaud, Chen, Brock, Paterson, Brennan, Risdal, Gundluru, Devanathan, Mooney, Chauhan, Culliton, Martins, Bandy, Huntsperger, Cameron, Zucker, Warkentin, Peran, Giang, Ghahramani, Farabet, Kavukcuoglu, Hassabis, Hadsell, Teh, and de~Frietas}]{botevRecurrentGemmaMovingTransformers2024}
 Aleksandar Botev, Soham De, Samuel~L. Smith, Anushan Fernando, George-Cristian Muraru, Ruba Haroun, Leonard Berrada, Razvan Pascanu, Pier~Giuseppe Sessa, Robert Dadashi, L{\'e}onard Hussenot, Johan Ferret, Sertan Girgin, Olivier Bachem, Alek Andreev, Kathleen Kenealy, Thomas Mesnard, Cassidy Hardin, Surya Bhupatiraju, and 43 others. 2024.
@@ -60,6 +65,16 @@ Nirajan Paudel, Michael Ginn, Luc~De Nardi, and Alexis Palmer. 2026.
 Jameson Sandler, Ahmet {\"U}st{\"u}n, Marco Romanelli, Sara Hooker, and Ferdinando Fioretto. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2510.02128} {The {{Disparate Impacts}} of {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2510.02128.
+
+\bibitem[{Wang et~al.(2024)Wang, Ma, Zhang, Ni, Chandra, Guo, Ren, Arulraj, He, Jiang, Li, Ku, Wang, Zhuang, Fan, Yue, and Chen}]{wangMMLUproMoreRobust2024}
+Yubo Wang, Xueguang Ma, Ge~Zhang, Yuansheng Ni, Abhranil Chandra, Shiguang Guo, Weiming Ren, Aaran Arulraj, Xuan He, Ziyan Jiang, Tianle Li, Max Ku, Kai Wang, Alex Zhuang, Rongqi Fan, Xiang Yue, and Wenhu Chen. 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2406.01574} {{{MMLU}}-pro: A more robust and challenging multi-task language understanding benchmark}.
+\newblock \emph{Preprint}, arXiv:2406.01574.
+
+\bibitem[{Xia et~al.(2024)Xia, Yang, Dong, Wang, Li, Ge, Liu, Li, and Sui}]{xiaUnlockingEfficiencyLarge2024}
+Heming Xia, Zhe Yang, Qingxiu Dong, Peiyi Wang, Yongqi Li, Tao Ge, Tianyu Liu, Wenjie Li, and Zhifang Sui. 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2401.07851} {Unlocking efficiency in large language model inference: A comprehensive survey of speculative decoding}.
+\newblock \emph{Preprint}, arXiv:2401.07851.
 
 \bibitem[{Yang et~al.(2026)Yang, Du, Zhang, Wang, Pang, Du, and An}]{yangLongSpecLongContextLossless2026}
 Penghui Yang, Cunxiao Du, Fengzhuo Zhang, Haonan Wang, Tianyu Pang, Chao Du, and Bo~An. 2026.
