@@ -180,9 +180,7 @@ def qualitative_transformer_speculative_generate_and_eval(
             first = False
 
             # verifier tokens (length n_drafted_tokens + 1, because of bonus token at end)
-            verifier_new_logits = verifier_out.logits[
-                :, -n_drafted_tokens - 1:, :
-            ]
+            verifier_new_logits = verifier_out.logits[:, -n_drafted_tokens - 1 :, :]
             verifier_tokens = torch.argmax(verifier_new_logits, dim=-1)
 
             # =====================================================================
@@ -231,7 +229,6 @@ def qualitative_transformer_speculative_generate_and_eval(
                     )
                     n_accepted_draft_tokens = accepted_tokens.shape[-1] - 1
 
-
             # The verified tokens produced this round
             curr_ids = torch.cat([curr_ids, accepted_tokens], dim=-1)
 
@@ -277,10 +274,12 @@ def qualitative_transformer_speculative_generate_and_eval(
             messages.append(
                 {
                     "role": "assistant",
-                    "content": tokenizer.decode(curr_ids[:, pre_content_ids_len:])[0], 
+                    "content": tokenizer.decode(curr_ids[:, pre_content_ids_len:])[0],
                 }
             )
-            prev_str_len = len(tokenizer.decode(curr_ids)[0].rstrip()) # strip, since apply_chat_template will strip too
+            prev_str_len = len(
+                tokenizer.decode(curr_ids)[0].rstrip()
+            )  # strip, since apply_chat_template will strip too
 
         # at end of turn, add metadata stats
         end_turn_event.record()

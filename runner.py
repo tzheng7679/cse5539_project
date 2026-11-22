@@ -9,7 +9,7 @@ from specdec import qualitative_transformer_speculative_generate_and_eval
 # verifier_name = "openai-community/gpt2-medium"
 # drafter_name = "openai-community/gpt2"
 verifier_name = "google/gemma-2-9b-it"
-drafter_name =  "google/gemma-2-2b-it"
+drafter_name = "google/gemma-2-2b-it"
 out_path = Path("data/v_gemma2_d_gemma2/")
 # verifier_name = "google/gemma-7b-it"
 # drafter_name = "google/gemma-2b-it"
@@ -38,7 +38,7 @@ for i in range(len(dataset)):
                 drafter,
                 tokenizer,
                 gamma=5,
-                stop_token_id=tokenizer.convert_tokens_to_ids('<end_of_turn>'),
+                stop_token_id=tokenizer.convert_tokens_to_ids("<end_of_turn>"),
                 max_tokens=verifier.config.max_position_embeddings,
             )
         )
