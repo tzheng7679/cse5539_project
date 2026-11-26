@@ -20,14 +20,14 @@ class RecGemmaStateCache:
     """`gamma - 1` - long list of stored recurrent states"""
     cache_pos: int
     """The position in `self.saved_states` to write to if `save`ing a new state.
-    
     Equivalently, this is the current length of the cache (i.e., the number of live stored states)
     """
     model: Any
 
     def __init__(self, model, gamma: int):
         """Init cache for recurrent states over `gamma - 1` tokens.
-        We only need to store `gamma - 1` because we always need to keep the states after passing the verifier token in first
+        Only needs to store `gamma - 1` values as we don't need to the state from
+        before passing the first verifier token, nor from after passing the last drafter token
         """
         self.model = model
 
@@ -44,13 +44,13 @@ class RecGemmaStateCache:
         """Returns an iterable over all of the recurrent states in the RecurrentGemma model, composed of three elements
 
         - a tuple of (`layer_idx`, name of state attribute)
-        - The reference to parent_block the state attribute (i.e., the block that contains that state, but not the state itself)
+        - The reference parent of the state attribute (i.e., the block containing the state, but not the state itself)
         - The name of the state attribute
 
         Where a state attribute is either `recurrent_states` or `conv1d_state`
         """
         for i, layer in enumerate(self.model.model.layers):
-            # so this should yield for both of these if statements for 2 of every 3 layers (2:1 rec. to attention ratio for recurrentgemma)
+            # so this should yield a state for 2 of every 3 layers (2:1 rec. to attention ratio for recurrentgemma)
             tb = layer.temporal_block
 
             # check for RG-LRU states
@@ -63,18 +63,22 @@ class RecGemmaStateCache:
     def save(self):
         if self.cache_pos >= len(self.saved_states):
             raise IndexError(
-                f"Cannot save another state; current cache position is {self.cache_pos} for cache size {len(self.saved_states)}"
+                f"Cannot save another state; cache position = {self.cache_pos} for cache size = {len(self.saved_states)}"  # noqa: E501
             )
         for key, parent_block, attr in self._iter_recurrent_refs():
             t = getattr(parent_block, attr)
-            if key not in self.saved_states[self.cache_pos]:
+            if key not in self.saved_states[self.cache_pos]: # i.e., if we haven't init'd the state for curr. pos.
                 self.saved_states[self.cache_pos][key] = torch.empty_like(t)
+            # then this copies the state into the cache
             self.saved_states[self.cache_pos][key].copy_(t, non_blocking=True)
 
         self.cache_pos += 1
 
     def crop(self, tokens_to_remove: int):
-        """Remove `-tokens_to_remove` tokens from the cache. Like with `crop` for `DynamicCache`, this takes the number of tokens to remove as a negative number"""
+        """Remove `-tokens_to_remove` tokens from the cache.
+        
+        Like with `crop` for `DynamicCache`, this takes the number of tokens to remove as a negative number
+        """
         # no need to restore if not removing any tokens
         if tokens_to_remove >= 0:
             if tokens_to_remove > 0:
@@ -106,16 +110,23 @@ class RecGemmaAttentionCache(DynamicCache):
         # only crop every 3rd layer, since those are the attentions
         for layer_idx in range(2, len(self.layers), 3):
             self.layers[layer_idx].crop(tokens_to_remove)  # type: ignore
+
     def get_seq_length(self, layer_idx: int = 0) -> int:
         # Overridden so that the cache is maintained from run to run; otherwise, this is invalid
         # Layer 0 is recurrent (always empty); layer 2 is the first attention layer
         if layer_idx == 0 and len(self.layers) > 2:
             layer_idx = 2
-        return super().get_seq_length(layer_idx)   
+        return super().get_seq_length(layer_idx)
 
 
 class RecGemmaCache:
-    """Cache for both the attention and recurrent layers. This is meant to mimic a regular DynamicCache, so that the SD loop is as similar as possible"""
+    """Cache for both the attention and recurrent layers.
+    
+    This is meant to mimic a regular DynamicCache, so that the cache API used in the SD loop is as
+    similar to a transformer-only model as possible.
+
+    One thing that is different is that you have to call save_rec_states after every token generation
+    """
 
     rec_cache: RecGemmaStateCache
     att_cache: RecGemmaAttentionCache
@@ -169,7 +180,7 @@ def qualitative_transformer_speculative_generate_and_eval(
     max_tokens : int
         The max tokens to put in the sequence
     device : str, optional
-        _description_, by default "cuda"
+        Device str, by default "cuda"
 
     Returns
     -------
@@ -198,9 +209,16 @@ def qualitative_transformer_speculative_generate_and_eval(
     curr_ids = torch.empty((1, 0), device=device, dtype=torch.long)
 
     for turn_num, turn in enumerate(turns):
+        # ====================================================================
+        # PRE-TURN SETUP
+        # ====================================================================
         # reset peak memory stats before recording them
         torch.cuda.reset_peak_memory_stats()
         beginning_max_mem = torch.cuda.max_memory_allocated()
+        # this one might not be set if we're at the max tokens bound
+        verifier_prefill_max_mem = None
+        drafter_prefill_max_mem: int
+        generation_max_mem : int
 
         # record start of turn time
         start_turn_event = torch.cuda.Event(enable_timing=True)
@@ -242,7 +260,7 @@ def qualitative_transformer_speculative_generate_and_eval(
         pre_content_ids_len = curr_ids.shape[-1]
 
         # ==================================================================
-        # DRAFTER PREFILL
+        # START OF TURN DRAFTER PREFILL
         # ==================================================================
         # if turn 0, we can just regular prefill; if not first turn, then we need to go token by token to prefill for
         # the turn, since the state and cache will always be overridden if you pass > 1 token
@@ -259,7 +277,7 @@ def qualitative_transformer_speculative_generate_and_eval(
             for idx in range(prefill_start_idx, curr_ids.shape[-1]):
                 drafter_out = drafter(
                     # get the last previously generated token, plus whatever tokens we just added
-                    curr_ids[:, idx:idx+1],
+                    curr_ids[:, idx : idx + 1],
                     use_cache=True,
                     past_key_values=drafter_cache.att_cache,
                 )
@@ -345,7 +363,9 @@ def qualitative_transformer_speculative_generate_and_eval(
             eq = draft_block == verifier_tokens[:, :-1]  # exclude verifier-only token at end
             n_matching_tokens = n_drafted_tokens if eq.all() else eq.int().argmin()
 
-            # only add verifier correction/bonus token if last accepted draft token is not EOS, and we have the room for it
+            # only add verifier correction/bonus token if
+            # - last accepted draft token is not EOS
+            # - we have the room for it
             # makes sure that we don't accept another token if we accept an EOS
             # this only matters if all drafted tokens are accepted (since EOS is always at end of draft sequence)
             # but written like this for simplicity
@@ -358,7 +378,8 @@ def qualitative_transformer_speculative_generate_and_eval(
                 n_accepted_draft_tokens = accepted_tokens.shape[-1]
             # check that we should add the verifier token
             elif curr_ids.shape[-1] + n_matching_tokens >= max_tokens:
-                # we can just slice to end of n_matching_tokens, since we will never have enough matching to go past limit
+                # we can just slice to end of n_matching_tokens
+                # we will never have enough matching to go past limit
                 accepted_tokens = draft_block[:, :n_matching_tokens]
                 n_accepted_draft_tokens = accepted_tokens.shape[-1]
             else:
@@ -391,7 +412,7 @@ def qualitative_transformer_speculative_generate_and_eval(
             # if last token is eos, we're done
             if not stop and curr_ids.shape[-1] < max_tokens:
                 # update drafter cache, and pass through the bonus token (+1) if accepted
-                # do bonus token seperately, since gemma's is configured so that it resets its entire state if you pass more than 1 token
+                # do bonus token separately: gemma's configured to reset its entire state if you pass more than 1 token
                 if n_rejected == 0:
                     drafter_out = drafter(
                         curr_ids[:, -2:-1],
@@ -424,7 +445,8 @@ def qualitative_transformer_speculative_generate_and_eval(
                 break
         # end while
 
-        # record how long string is now, so we can subtract this from the templated string on the next turn, and see what tokens we need to prefill
+        # record how long string is now, so we can subtract this from the templated string on the next turn,
+        # and see what tokens we need to prefill
         if HAS_TEMPLATE:
             messages.append(
                 {
@@ -446,7 +468,7 @@ def qualitative_transformer_speculative_generate_and_eval(
                 "turn_num": turn_num,
                 "beginning_max_memory_usage": beginning_max_mem,
                 "drafter_prefill_max_memory_usage": drafter_prefill_max_mem,
-                "verifier_prefill_max_memory_usage": verifier_prefill_max_mem,  # type: ignore
+                "verifier_prefill_max_memory_usage": verifier_prefill_max_mem,
                 "generation_max_memory_usage": generation_max_mem,
                 "turn_wall_time": turn_wall_time,
             }
