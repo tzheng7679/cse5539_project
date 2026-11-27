@@ -4,7 +4,7 @@ import pandas as pd
 import torch
 import transformers
 
-from specdec import qualitative_transformer_speculative_generate_and_eval
+from specdec_transformer import qualitative_transformer_speculative_generate_and_eval
 
 # verifier_name = "openai-community/gpt2-medium"
 # drafter_name = "openai-community/gpt2"

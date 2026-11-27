@@ -9,5 +9,9 @@
 			"path": "doc"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"cSpell.words": [
+			"specdec"
+		]
+	}
 }
