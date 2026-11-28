@@ -289,6 +289,8 @@ Compared to the Mamba drafter, I expect the RecurrentGemma drafter to have a hig
 
 I also expect RecurrentGemma to have higher throughput and drafting quality than Mamba, but this is largely due to the RecurrentGemma drafter aligning better with the Gemma verifier than Mamba aligns with Pythia. Because of this, I am unsure whether Mamba is a better drafter than RecurrentGemma: it's unclear whether improved drafting quality from RecurrentGemma outweighs the speed of Mamba. However, significantly better results from the hybrid model --- such as negligible drop in drafting quality from the Transformer + Transformer baseline --- would be enough to believe that a hybrid model is a better drafter for greedy, unbatched decoding. I don't believe that a hybrid model will be significantly better (so the hybrid model will see only somewhat better performance than the Mamba drafter, meaning that performance is about the same when dealing with equally aligned setups).
 
+% NOTE: Something here about how recurrentgemma kept producing eos for end of turn
+
 \section{Ethical Concerns}
 
 Speculative decoding can have uneven speed-ups across tasks per \citet{sandlerDisparateImpactsSpeculative2025}, which can penalize users in specific fields. Additionally, SD can penalize users of low-resource languages; this work is among many in SD that focus on English, limiting inference speed-ups to English speakers along with other high-resource languages \citep{paudelSpeculativeDecodingCurse2026}.

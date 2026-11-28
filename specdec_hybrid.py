@@ -10,13 +10,12 @@ def qualitative_speculative_generate_and_eval(
     turns: list[str],
     verifier: PreTrainedModel,
     drafter: PreTrainedModel,
-    tokenizer: PreTrainedTokenizer,
     drafter_is_hybrid: bool,
+    tokenizer: PreTrainedTokenizer,
     gamma: int,
     max_tokens: int,
     stop_token_str: str | None = None,
     stop_token_id: int | None = None,
-    device: str = "cuda",
 ):
     """Data for qualitative split. This does not include high-quality turn-to-turn timings
     but does include some memory measurements and acceptance stats.
@@ -24,24 +23,28 @@ def qualitative_speculative_generate_and_eval(
     Parameters
     ----------
     turns : list[str]
-        The prompts of each turn to pass to the model
-    verifier
-    drafter
-        The RecurrentGemma hybrid drafter; this MUST be recurrentgemma, or else all of
-        the caching stuff in this method does not make sense whatsoever.
-    tokenizer
+        The list of turns (i.e., prompt for each user turn)
+    verifier : PreTrainedModel
+    drafter : PreTrainedModel
+    drafter_is_hybrid : bool
+        Whether the drafter is a hybrid. So that this loop is reusable for both traditional and hybrid drafters
+    tokenizer : PreTrainedTokenizer
     gamma : int
-        The maximum number of drafted tokens at each cycle. Usually, will draft `gamma`
-        tokens, but may be less so that we don't go over `max_tokens`
+        Number of tokens to draft per cycle
     max_tokens : int
-        The max tokens to put in the sequence
-    device : str, optional
-        Device str, by default "cuda"
+        Max tokens in context window
+    stop_token_str : str | None, optional
+    stop_token_id : int | None, optional
+        The ID of the token to stop generation at if encountered.
+        Note, this isn't intended to account for EOS tokens, but rather end of turn tokens.
+        RecurrentGemma-it seems to generate some EOS tokens, though I would guess that this
+        won't have much of an effect on performance.
 
     Returns
     -------
-    _type_
-        _description_
+    - The generated tokens
+    - Cycle-level data about acceptance rates, number of tokens drafted
+    - Timing and memory usage data
     """
     if stop_token_str is None and stop_token_id is None:
         raise ValueError("Must pass stop_token_str or stop_token_id")
@@ -62,12 +65,12 @@ def qualitative_speculative_generate_and_eval(
     drafter_prefill_max_mem: int
     generation_max_mem: int
 
-    curr_ids = torch.empty((1, 0), device=device, dtype=torch.long)
+    curr_ids = torch.empty((1, 0), device=verifier.device, dtype=torch.long)
     """What the currently accepted IDs are.
     So the only tokens in this are ones that have been accepted by the verifier
     or were part of the prompt/template)
     """
-    drafter_tokens = torch.empty((5,), device=device, dtype=torch.long)
+    drafter_tokens = torch.empty((5,), device=drafter.device, dtype=torch.long)
     """Tensor of the currently drafted tokens"""
     prefill_start_idx = 0
     """The index of the first token that we need to prefill at the start of a turn"""
@@ -127,30 +130,36 @@ def qualitative_speculative_generate_and_eval(
         # but I'm testing locally with gpt2, which does not have a template.
         # So add this check
         if HAS_TEMPLATE:
-            # get the current chat string and find where the last stop token is in the ids
-            # for gemma, this will just be the index of the last EOT token, which is the first non-filled token
-            pre_prompt_ids: torch.Tensor = tokenizer.apply_chat_template(
-                messages,
-                add_generation_prompt=False,
-                return_tensors="pt",
-            )["input_ids"] # type: ignore
-            prefill_start_idx = (
-                len(pre_prompt_ids) - 1 - torch.flip(pre_prompt_ids == stop_token_id, dims=(0,)).int().argmax()
-            )
+            if len(messages) == 0:
+                # for first turn, start with very first token
+                prefill_start_idx = 0
+            else:
+                # on other turns
+                # get the current chat string and find where the last stop token is in the ids
+                # (i.e., where the model ended its last turn)
+                # for gemma, this will just be the index of the last EOT token, which is the first non-filled token
+                pre_prompt_ids: torch.Tensor = tokenizer.apply_chat_template(
+                    messages,
+                    add_generation_prompt=False,
+                    return_tensors="pt",
+                )["input_ids"]  # type: ignore
+                prefill_start_idx = (
+                    pre_prompt_ids.shape[-1] - 1 - torch.flip(pre_prompt_ids == stop_token_id, dims=(1,)).int().argmax()
+                )
 
             messages.append({"role": "user", "content": turn_str})
             prompt_added_ids: torch.Tensor = tokenizer.apply_chat_template(
                 messages,
                 add_generation_prompt=True,
                 return_tensors="pt",
-            )["input_ids"].to(device)[:, prefill_start_idx:] # type: ignore
+            )["input_ids"][:, prefill_start_idx:]  # type: ignore
         else:
             prefill_start_idx = curr_ids.shape[-1]
             prompt_added_ids = tokenizer.encode(
                 turn_str,
                 add_special_tokens=False,
                 return_tensors="pt",
-            ).to(device) # type: ignore
+            )  # type: ignore
 
         curr_ids = torch.concat((curr_ids, prompt_added_ids), dim=-1)
         pre_content_len = curr_ids.shape[-1]
@@ -169,10 +178,10 @@ def qualitative_speculative_generate_and_eval(
             )
         else:
             drafter_out = None
-            for idx in range(prefill_start_idx, curr_ids.shape[-1]):
+            for idx in range(prompt_added_ids.shape[-1]):
                 drafter_out = drafter(
                     # get the last previously generated token, plus whatever tokens we just added
-                    curr_ids[:, idx : idx + 1],
+                    prompt_added_ids[:, idx:idx+1],
                     use_cache=True,
                     past_key_values=drafter_att_cache,
                 )
@@ -191,27 +200,31 @@ def qualitative_speculative_generate_and_eval(
             # DRAFTER_GENERATION
             # =====================================================================
             # get the first draft token from previous prefill/last round
-            draft_idx = 0
-            torch.argmax(drafter_out.logits[draft_idx, -1], out=drafter_tokens[draft_idx])
+            prev_draft_token_idx = 0
+            torch.argmax(drafter_out.logits[prev_draft_token_idx, -1], out=drafter_tokens[prev_draft_token_idx])
 
             # we can only draft `remaining_tokens` more tokens, before we run out of context length
+            # (accounting for the already drafted token)
             remaining_tokens = max_tokens - curr_ids.shape[-1] - 1
+            # then we can only draft up to gamma - 1 more tokens, or remaining tokens if less
+            max_draft_tokens = min(gamma - 1, remaining_tokens)
             # and only draft `gamma - 1` more since we already have 1 draft candidate
-            for draft_idx in range(1, min(gamma, remaining_tokens)):
-                if drafter_tokens[draft_idx] == STOP_TOKEN_ID:
+            n_drafted_tokens = 1
+            for prev_draft_token_idx in range(max_draft_tokens):
+                prev_draft_token = drafter_tokens[None, prev_draft_token_idx : prev_draft_token_idx + 1]
+                if prev_draft_token == STOP_TOKEN_ID:
                     break
 
                 if drafter_is_hybrid:
-                    drafter_cache.save_rec_states() # type: ignore
+                    drafter_cache.save_rec_states()  # type: ignore
                 drafter_out = drafter(
-                    drafter_tokens[draft_idx],
+                    prev_draft_token,
                     past_key_values=drafter_att_cache,
                     use_cache=True,
                 )
                 # NOTE: THIS is greedy sampling
-                torch.argmax(drafter_out.logits[:, -1:, :], dim=-1, out=drafter_tokens[draft_idx])
-
-            n_drafted_tokens = draft_idx + 1
+                torch.argmax(drafter_out.logits[0, -1, :], dim=-1, out=drafter_tokens[prev_draft_token_idx + 1])
+                n_drafted_tokens += 1
 
             # =====================================================================
             # VERIFICATION
@@ -261,10 +274,10 @@ def qualitative_speculative_generate_and_eval(
 
             # don't add eos/eot to end of tokens;
             n_accepted_draft_tokens: int  # number of tokens from draft block to accept
-            add_stop_token = 0 if HAS_TEMPLATE else 1
+            stop_token_offset = 0 if HAS_TEMPLATE else 1
             if n_matching_tokens > 0 and drafter_tokens[n_matching_tokens - 1] == STOP_TOKEN_ID:
                 stop = True
-                accepted_tokens = drafter_tokens[: n_matching_tokens - 1 + add_stop_token]
+                accepted_tokens = drafter_tokens[: n_matching_tokens - 1 + stop_token_offset]
                 # same as n_matching_tokens UNLESS we accepted an EOS token; then it is `n_matching_tokens - 1`
                 n_accepted_draft_tokens = accepted_tokens.shape[-1]
             # check that we should add the verifier token
@@ -277,7 +290,7 @@ def qualitative_speculative_generate_and_eval(
                 # add verifier token at end otherwise, unless it is EOT/EOS
                 if verifier_tokens[n_matching_tokens] == STOP_TOKEN_ID:
                     stop = True
-                    accepted_tokens = drafter_tokens[: n_matching_tokens + add_stop_token]
+                    accepted_tokens = drafter_tokens[: n_matching_tokens + stop_token_offset]
                     n_accepted_draft_tokens = accepted_tokens.shape[-1]
                 else:
                     accepted_tokens = torch.cat(
@@ -290,7 +303,7 @@ def qualitative_speculative_generate_and_eval(
                     n_accepted_draft_tokens = accepted_tokens.shape[-1] - 1
 
             # The verified tokens produced this round
-            curr_ids = torch.cat((curr_ids, accepted_tokens), dim=-1)
+            curr_ids = torch.cat((curr_ids, accepted_tokens.unsqueeze(0)), dim=-1) # accepted_tokens is 1d, so add dim
 
             # =====================================================================
             # KV CACHE ROLLBACK
