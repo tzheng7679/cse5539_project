@@ -152,14 +152,14 @@ def qualitative_speculative_generate_and_eval(
                 messages,
                 add_generation_prompt=True,
                 return_tensors="pt",
-            )["input_ids"][:, prefill_start_idx:]  # type: ignore
+            )["input_ids"][:, prefill_start_idx:].to(verifier.device)  # type: ignore
         else:
             prefill_start_idx = curr_ids.shape[-1]
             prompt_added_ids = tokenizer.encode(
                 turn_str,
                 add_special_tokens=False,
                 return_tensors="pt",
-            )  # type: ignore
+            ).to(verifier.device)  # type: ignore
 
         curr_ids = torch.concat((curr_ids, prompt_added_ids), dim=-1)
         pre_content_len = curr_ids.shape[-1]

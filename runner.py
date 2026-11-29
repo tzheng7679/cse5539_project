@@ -4,13 +4,13 @@ import pandas as pd
 import torch
 import transformers
 
-from specdec_transformer import qualitative_transformer_speculative_generate_and_eval
+from specdec_hybrid import qualitative_speculative_generate_and_eval
 
 # verifier_name = "openai-community/gpt2-medium"
 # drafter_name = "openai-community/gpt2"
-verifier_name = "google/gemma-2-9b-it"
-drafter_name = "google/gemma-2-2b-it"
-out_path = Path("data/v_gemma2_d_gemma2/")
+verifier_name = "google/gemma-7b-it"
+drafter_name = "google/gemma-2b-it"
+out_path = Path("data/v_gemma1_d_gemma1")
 # verifier_name = "google/gemma-7b-it"
 # drafter_name = "google/gemma-2b-it"
 # out_path = Path('data/gemma_gemma_results/')
@@ -32,14 +32,15 @@ for i in range(len(dataset)):
     metadata_file.parent.mkdir(parents=True, exist_ok=True)
     if not cycles_file.exists() or not metadata_file.exists():
         token_ids, data, metadata = (
-            qualitative_transformer_speculative_generate_and_eval(
+            qualitative_speculative_generate_and_eval(
                 problem["turns"],
                 verifier,
                 drafter,
+                True,
                 tokenizer,
                 gamma=5,
-                stop_token_id=tokenizer.convert_tokens_to_ids("<end_of_turn>"),
                 max_tokens=verifier.config.max_position_embeddings,
+                stop_token_id=tokenizer.convert_tokens_to_ids("<end_of_turn>"),
             )
         )
 
