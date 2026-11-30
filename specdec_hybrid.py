@@ -5,6 +5,66 @@ from transformers.cache_utils import DynamicCache
 from hybrid_cache import RecGemmaCache
 
 
+def pass_uncached_tokens(
+    model: PreTrainedModel, uncached_tokens: torch.Tensor, is_hybrid: bool, att_cache: DynamicCache
+):
+    """Caches tokens in model KV cache that have not been passed yet.
+
+    This is primarily intended for the drafter model, if it needs to add verifier's bonus token or EOS token
+
+    Parameters
+    ----------
+    model : PreTrainedModel
+    uncached_tokens : torch.Tensor
+        The tensor of **uncached** tokens. So `curr_ids` or equivalent should be sliced before passing in
+    is_hybrid : bool
+        Whether model is a hybrid; this determines if we have to go token by token, since RecurrentGemma erases when passing > 1 tokens at once
+    att_cache : DynamicCache
+        The attention block cache; (RecGemmaCache.att_cache, if hybrid)
+
+    Returns
+    -------
+    _type_
+        The output from the model after passing
+    """  # noqa: E501
+    model_out = None
+    if is_hybrid and att_cache.get_seq_length() > 0:
+        for i in range(uncached_tokens.shape[-1]):
+            model_out = model(
+                uncached_tokens[:, i : i + 1],
+                use_cache=True,
+                past_key_values=att_cache,
+            )
+    else:
+        model_out = model(
+            uncached_tokens,
+            use_cache=True,
+            past_key_values=att_cache,
+        )
+    return model_out
+
+
+def get_new_tokens(
+    tokenizer: PreTrainedTokenizer,
+    end_of_turn_id: int,
+    old_messages: list[dict[str, str]],
+    new_message: dict[str, str],
+):
+    if len(old_messages) > 0:
+        pre_prompt_ids: torch.Tensor = tokenizer.apply_chat_template(old_messages, return_tensors="pt")["input_ids"]  # type: ignore
+        last_end_of_turn_idx = pre_prompt_ids.shape[-1] - (
+            1 + torch.flip(pre_prompt_ids == end_of_turn_id, dims=(1,)).int().argmax()
+        )
+    else:
+        last_end_of_turn_idx = 0
+    prompt_added_ids: torch.Tensor = tokenizer.apply_chat_template(
+        old_messages + [new_message],
+        add_generation_prompt=True,
+        return_tensors="pt",
+    )["input_ids"][:, last_end_of_turn_idx:]  # type: ignore
+    return prompt_added_ids
+
+
 @torch.inference_mode()
 def qualitative_speculative_generate_and_eval(
     turns: list[str],
@@ -16,6 +76,7 @@ def qualitative_speculative_generate_and_eval(
     max_tokens: int,
     stop_token_str: str | None = None,
     stop_token_id: int | None = None,
+    include_stop_token: bool = False,
 ):
     """Data for qualitative split. This does not include high-quality turn-to-turn timings
     but does include some memory measurements and acceptance stats.
@@ -39,6 +100,8 @@ def qualitative_speculative_generate_and_eval(
         Note, this isn't intended to account for EOS tokens, but rather end of turn tokens.
         RecurrentGemma-it seems to generate some EOS tokens, though I would guess that this
         won't have much of an effect on performance.
+    include_stop_token : bool
+        Because SOMEONE (gemma-1) uses <eos><end_of_turn> to end a turn. So include the token if needed.
 
     Returns
     -------
@@ -50,10 +113,13 @@ def qualitative_speculative_generate_and_eval(
         raise ValueError("Must pass stop_token_str or stop_token_id")
     elif stop_token_id is None:
         assert stop_token_id is str, "should be str after 'if' check above"
-        STOP_TOKEN_ID = tokenizer.convert_tokens_to_ids(stop_token_str)
-    else:
-        STOP_TOKEN_ID = stop_token_id
+        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token_str)
     HAS_TEMPLATE = tokenizer.chat_template is not None
+    if include_stop_token and not HAS_TEMPLATE:
+        raise ValueError("Will not include stop token in turn content if missing template")
+    # for tracking where the end of turns is; this is always used, even w/ gemma-1 which uses <eos><end_of_turn>
+    end_of_turn_id = tokenizer.convert_tokens_to_ids("<end_of_turn>")
+    assert isinstance(end_of_turn_id, int), "<end_of_turn> should be single id"
 
     # collected data
     cycles_data = []
@@ -72,8 +138,6 @@ def qualitative_speculative_generate_and_eval(
     """
     drafter_tokens = torch.empty((5,), device=drafter.device, dtype=torch.long)
     """Tensor of the currently drafted tokens"""
-    prefill_start_idx = 0
-    """The index of the first token that we need to prefill at the start of a turn"""
     pre_content_len: int
     """The number of tokens that were present before starting any generation.
     Basically, this means all tokens up through the current turn's prompt"""
@@ -130,31 +194,11 @@ def qualitative_speculative_generate_and_eval(
         # but I'm testing locally with gpt2, which does not have a template.
         # So add this check
         if HAS_TEMPLATE:
-            if len(messages) == 0:
-                # for first turn, start with very first token
-                prefill_start_idx = 0
-            else:
-                # on other turns
-                # get the current chat string and find where the last stop token is in the ids
-                # (i.e., where the model ended its last turn)
-                # for gemma, this will just be the index of the last EOT token, which is the first non-filled token
-                pre_prompt_ids: torch.Tensor = tokenizer.apply_chat_template(
-                    messages,
-                    add_generation_prompt=False,
-                    return_tensors="pt",
-                )["input_ids"]  # type: ignore
-                prefill_start_idx = (
-                    pre_prompt_ids.shape[-1] - 1 - torch.flip(pre_prompt_ids == stop_token_id, dims=(1,)).int().argmax()
-                )
-
-            messages.append({"role": "user", "content": turn_str})
-            prompt_added_ids: torch.Tensor = tokenizer.apply_chat_template(
-                messages,
-                add_generation_prompt=True,
-                return_tensors="pt",
-            )["input_ids"][:, prefill_start_idx:].to(verifier.device)  # type: ignore
+            # tokens that occur before the user prompt for the current turn
+            new_message = {"role": "user", "content": turn_str}
+            prompt_added_ids = get_new_tokens(tokenizer, end_of_turn_id, messages, new_message).to(verifier.device)
+            messages.append(new_message)
         else:
-            prefill_start_idx = curr_ids.shape[-1]
             prompt_added_ids = tokenizer.encode(
                 turn_str,
                 add_special_tokens=False,
@@ -167,26 +211,12 @@ def qualitative_speculative_generate_and_eval(
         # ==================================================================
         # START OF TURN DRAFTER PREFILL
         # ==================================================================
-        # if turn 0, we can just regular prefill; if not first turn, then we need to go token by token to prefill for
-        # the turn, since the state and cache will always be overridden if you pass > 1 token
-        if turn_num == 0:
-            drafter_out = drafter(
-                # get the last previously generated token, plus whatever tokens we just added
-                curr_ids[:, prefill_start_idx:],
-                use_cache=True,
-                past_key_values=drafter_att_cache,
-            )
-        else:
-            drafter_out = None
-            for idx in range(prompt_added_ids.shape[-1]):
-                drafter_out = drafter(
-                    # get the last previously generated token, plus whatever tokens we just added
-                    prompt_added_ids[:, idx:idx+1],
-                    use_cache=True,
-                    past_key_values=drafter_att_cache,
-                )
-            if drafter_out is None:
-                raise ValueError(f"Did not pass in any tokens during turn {turn_num} prefill")
+        drafter_out = pass_uncached_tokens(
+            drafter,
+            curr_ids[:, drafter_cache.get_seq_length() : max_tokens],
+            drafter_is_hybrid,
+            drafter_att_cache,
+        )
 
         # record memory from prefill of drafter
         torch.cuda.synchronize()
@@ -200,8 +230,10 @@ def qualitative_speculative_generate_and_eval(
             # DRAFTER_GENERATION
             # =====================================================================
             # get the first draft token from previous prefill/last round
-            prev_draft_token_idx = 0
-            torch.argmax(drafter_out.logits[prev_draft_token_idx, -1], out=drafter_tokens[prev_draft_token_idx])
+            assert drafter_out is not None, (
+                "Should not be none, since there are > 0 prompt tokens (or passed draft token)"
+            )
+            torch.argmax(drafter_out.logits[-1, -1], out=drafter_tokens[0])
 
             # we can only draft `remaining_tokens` more tokens, before we run out of context length
             # (accounting for the already drafted token)
@@ -212,7 +244,7 @@ def qualitative_speculative_generate_and_eval(
             n_drafted_tokens = 1
             for prev_draft_token_idx in range(max_draft_tokens):
                 prev_draft_token = drafter_tokens[None, prev_draft_token_idx : prev_draft_token_idx + 1]
-                if prev_draft_token == STOP_TOKEN_ID:
+                if prev_draft_token == stop_token_id:
                     break
 
                 if drafter_is_hybrid:
@@ -231,12 +263,11 @@ def qualitative_speculative_generate_and_eval(
             # =====================================================================
             # if first pass of turn, then pass turn prompt
             # otherwise, pass verifier token that still needs forward pass, and the drafted tokens
-            first_unverified_logit_index = prefill_start_idx if first else -1
             # The verifier evaluates the current + drafted tokens
             verifier_in = torch.concat(
                 (
-                    curr_ids[:, first_unverified_logit_index:],
-                    drafter_tokens.unsqueeze(0),  # add dummy batch dimension to match curr_ids
+                    curr_ids[:, verifier_cache.get_seq_length() :],
+                    drafter_tokens[:n_drafted_tokens].unsqueeze(0),  # add dummy batch dimension to match curr_ids
                 ),
                 dim=-1,
             )
@@ -255,8 +286,8 @@ def qualitative_speculative_generate_and_eval(
             first = False
 
             # verifier tokens (length n_drafted_tokens + 1, because of bonus token at end)
-            verifier_new_logits = verifier_out.logits[0, -n_drafted_tokens - 1 :, :]
-            verifier_tokens = torch.argmax(verifier_new_logits, dim=-1)
+            verifier_logits = verifier_out.logits[0, -n_drafted_tokens - 1 :, :]
+            verifier_tokens = torch.argmax(verifier_logits, dim=-1)
 
             # =====================================================================
             # 3: Exact Greedy Verification & Metric Tagging
@@ -264,6 +295,7 @@ def qualitative_speculative_generate_and_eval(
             # check which of the tokens from the drafter match the verifier (eq)
             eq = drafter_tokens[:n_drafted_tokens] == verifier_tokens[:-1]  # exclude verifier-only token at end
             n_matching_tokens = n_drafted_tokens if eq.all() else eq.int().argmin()
+            matching_tokens = drafter_tokens[:n_matching_tokens]
 
             # only add verifier correction/bonus token if
             # - last accepted draft token is not EOS
@@ -271,28 +303,34 @@ def qualitative_speculative_generate_and_eval(
             # makes sure that we don't accept another token if we accept an EOS
             # this only matters if all drafted tokens are accepted (since EOS is always at end of draft sequence)
             # but written like this for simplicity
-
-            # don't add eos/eot to end of tokens;
             n_accepted_draft_tokens: int  # number of tokens from draft block to accept
-            stop_token_offset = 0 if HAS_TEMPLATE else 1
-            if n_matching_tokens > 0 and drafter_tokens[n_matching_tokens - 1] == STOP_TOKEN_ID:
+
+            stop_token_offset = 0 if include_stop_token else 1
+            """include 1 extra token (i.e., the stop token) if wanted"""
+
+            if n_matching_tokens > 0 and matching_tokens[-1] == stop_token_id:
                 stop = True
-                accepted_tokens = drafter_tokens[: n_matching_tokens - 1 + stop_token_offset]
+
+                accepted_tokens = matching_tokens[: matching_tokens.shape[-1] - 1 + stop_token_offset]
                 # same as n_matching_tokens UNLESS we accepted an EOS token; then it is `n_matching_tokens - 1`
                 n_accepted_draft_tokens = accepted_tokens.shape[-1]
             # check that we should add the verifier token
             elif curr_ids.shape[-1] + n_matching_tokens >= max_tokens:
-                # we can just slice to end of n_matching_tokens
-                # we will never have enough matching to go past limit
-                accepted_tokens = drafter_tokens[:n_matching_tokens]
+                stop = True
+                assert curr_ids.shape[-1] + n_matching_tokens <= max_tokens, (
+                    "we will never have more matching tokens than remaining tokens"
+                )
+                accepted_tokens = matching_tokens
                 n_accepted_draft_tokens = accepted_tokens.shape[-1]
             else:
                 # add verifier token at end otherwise, unless it is EOT/EOS
-                if verifier_tokens[n_matching_tokens] == STOP_TOKEN_ID:
+                if verifier_tokens[n_matching_tokens] == stop_token_id:
                     stop = True
                     accepted_tokens = drafter_tokens[: n_matching_tokens + stop_token_offset]
                     n_accepted_draft_tokens = accepted_tokens.shape[-1]
                 else:
+                    # what should happen most of the time
+                    # accept some draft tokens, reject >= 1
                     accepted_tokens = torch.cat(
                         (
                             drafter_tokens[:n_matching_tokens],
@@ -300,10 +338,10 @@ def qualitative_speculative_generate_and_eval(
                         ),
                         dim=-1,
                     )
-                    n_accepted_draft_tokens = accepted_tokens.shape[-1] - 1
+                    n_accepted_draft_tokens = int(n_matching_tokens)
 
             # The verified tokens produced this round
-            curr_ids = torch.cat((curr_ids, accepted_tokens.unsqueeze(0)), dim=-1) # accepted_tokens is 1d, so add dim
+            curr_ids = torch.cat((curr_ids, accepted_tokens.unsqueeze(0)), dim=-1)  # accepted_tokens is 1d, so add dim
 
             # =====================================================================
             # KV CACHE ROLLBACK
@@ -312,22 +350,6 @@ def qualitative_speculative_generate_and_eval(
             n_rejected = n_drafted_tokens - n_accepted_draft_tokens
             drafter_cache.crop(min(0, -n_rejected + 1))  # type: ignore
             verifier_cache.crop(min(0, -n_rejected))  # type: ignore
-
-            # if last token is eos, we're done
-            if not stop and curr_ids.shape[-1] < max_tokens:
-                # update drafter cache, and pass through the bonus token (+1) if accepted
-                # do bonus token separately: gemma's configured to reset its entire state if you pass more than 1 token
-                if n_rejected == 0:
-                    drafter_out = drafter(
-                        curr_ids[:, -2:-1],
-                        past_key_values=drafter_att_cache,
-                        use_cache=True,
-                    )
-                drafter_out = drafter(
-                    curr_ids[:, -1:],
-                    past_key_values=drafter_att_cache,
-                    use_cache=True,
-                )
 
             # =====================================================================
             # METRICS
@@ -344,16 +366,28 @@ def qualitative_speculative_generate_and_eval(
                 }
             )
 
-            # if last token is eos, we're done
             if stop:
                 break
+
+            # if last token is eos, we're done
+            if not stop and curr_ids.shape[-1] < max_tokens:
+                # update drafter cache, and pass through the bonus token (+1) if accepted
+                # do bonus token separately: gemma's configured to reset its entire state if you pass more than 1 token
+                drafter_cache_size = drafter_cache.get_seq_length()
+                assert drafter_cache_size < curr_ids.shape[-1], "Should have to pass at least verifier token"
+                drafter_out = pass_uncached_tokens(
+                    drafter,
+                    curr_ids[:, drafter_cache_size:],
+                    drafter_is_hybrid,
+                    drafter_att_cache,
+                )
+
         # end while
 
-        prefill_start_idx = curr_ids.shape[-1]
         if HAS_TEMPLATE:
             messages.append(
                 {
-                    "role": "assistant",
+                    "role": "assistant",  # role = 'model' for gemma 1, but jinja template replaces 'assistant' w/ model
                     "content": tokenizer.decode(curr_ids[:, pre_content_len:])[0],
                 }
             )
