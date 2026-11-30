@@ -6,9 +6,15 @@ import transformers
 
 from specdec_hybrid import qualitative_speculative_generate_and_eval
 
-def run(verifier_name: str, drafter_name: str, drafter_is_hybrid: bool, out_path: Path, stop_str: str, include_stop_token: bool):
-    print("We're in")
-    return
+
+def run(
+    verifier_name: str,
+    drafter_name: str,
+    drafter_is_hybrid: bool,
+    out_path: Path,
+    stop_str: str,
+    include_stop_token: bool,
+):
     dataset = pd.read_parquet("data/speed/qualitative")
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
@@ -25,18 +31,16 @@ def run(verifier_name: str, drafter_name: str, drafter_is_hybrid: bool, out_path
         cycles_file.parent.mkdir(parents=True, exist_ok=True)
         metadata_file.parent.mkdir(parents=True, exist_ok=True)
         if not cycles_file.exists() or not metadata_file.exists():
-            token_ids, data, metadata = (
-                qualitative_speculative_generate_and_eval(
-                    problem["turns"],
-                    verifier,
-                    drafter,
-                    drafter_is_hybrid,
-                    tokenizer,
-                    gamma=5,
-                    max_tokens=verifier.config.max_position_embeddings,
-                    stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
-                    include_stop_token=include_stop_token,
-                )
+            token_ids, data, metadata = qualitative_speculative_generate_and_eval(
+                problem["turns"],
+                verifier,
+                drafter,
+                drafter_is_hybrid,
+                tokenizer,
+                gamma=5,
+                max_tokens=verifier.config.max_position_embeddings,
+                stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
+                include_stop_token=include_stop_token,
             )
 
             cycles_df = pd.DataFrame(data)
