@@ -305,7 +305,7 @@ def qualitative_speculative_generate_and_eval(
             # but written like this for simplicity
             n_accepted_draft_tokens: int  # number of tokens from draft block to accept
 
-            stop_token_offset = 0 if include_stop_token else 1
+            stop_token_offset = 1 if include_stop_token else 0
             """include 1 extra token (i.e., the stop token) if wanted"""
 
             if n_matching_tokens > 0 and matching_tokens[-1] == stop_token_id:
