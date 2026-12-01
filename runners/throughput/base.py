@@ -13,13 +13,15 @@ DEFAULT_CONTEXT = 8192
 def get_model(model_name: str, use_rope: bool):
     config = transformers.AutoConfig.from_pretrained(model_name)
     if use_rope:
+        rope_theta = getattr(config, "rope_theta", None) or 10000.0
         config.rope_scaling = {
             "rope_type": "linear",
             "factor": 2.0,
+            "rope_theta": rope_theta,
         }
-        assert config.max_position_embeddings == 8192, "since it's that for Gemma 1/2"
+        assert config.max_position_embeddings == DEFAULT_CONTEXT, "since it's that for Gemma 1/2"
         config.max_position_embeddings = DEFAULT_CONTEXT * 2
-    return transformers.AutoModelForCausalLM.from_pretrained(model_name)
+    return transformers.AutoModelForCausalLM.from_pretrained(model_name, config=config)
 
 
 def run(
@@ -34,7 +36,7 @@ def run(
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
     # stream to json file in case something breaks
-    data_path = out_path / "data.jsonl"
+    data_path = out_path / "throughput.jsonl"
     try:
         existing_data = pd.read_json(data_path)
     except Exception:  # noqa: BLE001
@@ -42,9 +44,10 @@ def run(
 
     with open(data_path, "a") as json_file:
         timings = []
-        for length in [8, 16]:
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            use_rope = length > DEFAULT_CONTEXT
+        for length in [1, 2, 8, 16]:
+            # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            device = torch.device("cpu")
+            use_rope = length * 1024 > DEFAULT_CONTEXT
             verifier = get_model(verifier_name, use_rope).to(device)  # type: ignore
             drafter = get_model(drafter_name, use_rope and not drafter_is_hybrid).to(device)  # type: ignore
 
@@ -56,7 +59,7 @@ def run(
                 print(existing_data)
                 if existing_data is None or not existing_data["question_id"].isin([id]).any():
                     assert len(problem["turns"]) == 1, "throughput run is only single turn"
-                    token_ids, data = throughput_speculative_generate_and_eval(
+                    _token_ids, data = throughput_speculative_generate_and_eval(
                         problem["turns"][0],
                         verifier,
                         drafter,
@@ -70,10 +73,11 @@ def run(
                     )
                     data["question_id"] = id
                     data["token_split"] = length
+                    data["rope"] = use_rope
                     json_file.write(json.dumps(data) + "\n")
                     json_file.flush()
                     timings.append(data)
 
                 print(i)
         timings_df = pd.DataFrame(timings)
-        timings_df.to_parquet(out_path / "data.parquet")
+        timings_df.to_parquet(out_path / "throughput.parquet")

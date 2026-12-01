@@ -3,7 +3,7 @@ from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
 
 from hybrid_cache import RecGemmaCache
-from specdec.specdec_hybrid import get_new_tokens, pass_uncached_tokens
+from specdec.specdec_hybrid import pass_uncached_tokens
 
 
 @torch.inference_mode()
@@ -51,23 +51,34 @@ def throughput_speculative_generate_and_eval(
     - Cycle-level data about acceptance rates, number of tokens drafted
     - Timing and memory usage data
     """
+    # handle stop token marshalling
     if stop_token_str is None and stop_token_id is None:
         raise ValueError("Must pass stop_token_str or stop_token_id")
     elif stop_token_id is None:
         assert stop_token_id is str, "should be str after 'if' check above"
         stop_token_id = tokenizer.convert_tokens_to_ids(stop_token_str)
-    HAS_TEMPLATE = tokenizer.chat_template is not None
-    if include_stop_token and not HAS_TEMPLATE:
-        raise ValueError("Will not include stop token in turn content if missing template")
-    if HAS_TEMPLATE:
-        encoded_prompt: list[int] = tokenizer.encode(prompt_str, add_special_tokens=False)
-        n_tokens_wo_template = len(encoded_prompt)
-        n_tokens_w_template = len(tokenizer.apply_chat_template([{"role": "user", "content": prompt_str}])['input_ids']) # pyright: ignore[reportCallIssue, reportArgumentType]
-        n_template_added_ids = n_tokens_w_template - n_tokens_wo_template
-        truncated_str: str = tokenizer.decode(encoded_prompt[: max_tokens - min_tokens - n_template_added_ids])  # type: ignore
     # for tracking where the end of turns is; this is always used, even w/ gemma-1 which uses <eos><end_of_turn>
     end_of_turn_id = tokenizer.convert_tokens_to_ids("<end_of_turn>")
     assert isinstance(end_of_turn_id, int), "<end_of_turn> should be single id"
+
+    # check for template
+    HAS_TEMPLATE = tokenizer.chat_template is not None
+    if include_stop_token and not HAS_TEMPLATE:
+        raise ValueError("Will not include stop token in turn content if missing template")
+
+    # So that we can use every prompt, truncate the prompt if we cannot generate at least min_tokens
+    # (i.e., assuming the model doesn't emit stop_token, we should be able to generate at least min_tokens)
+    encoded_prompt: list[int] = tokenizer.encode(prompt_str, add_special_tokens=False)
+    if HAS_TEMPLATE:
+        n_tokens_wo_template = len(encoded_prompt)
+        n_tokens_w_template = len(tokenizer.apply_chat_template([{"role": "user", "content": prompt_str}])["input_ids"])  # pyright: ignore[reportCallIssue, reportArgumentType]
+        n_template_added_ids = n_tokens_w_template - n_tokens_wo_template
+
+        rbound = max_tokens - min_tokens - n_template_added_ids
+    else:
+        rbound = max_tokens - min_tokens
+    truncated_str: str = tokenizer.decode(encoded_prompt[:rbound])  # type: ignore
+    prompt_was_truncated = rbound < len(encoded_prompt)
 
     torch.cuda.reset_peak_memory_stats()
     beginning_max_mem = torch.cuda.max_memory_allocated()
@@ -140,7 +151,7 @@ def throughput_speculative_generate_and_eval(
     # ==================================================================
     drafter_out = pass_uncached_tokens(
         drafter,
-        curr_ids[:, drafter_cache.get_seq_length() : max_tokens],
+        curr_ids[:, drafter_cache.get_seq_length():max_tokens],
         drafter_is_hybrid,
         drafter_att_cache,
     )
@@ -289,6 +300,7 @@ def throughput_speculative_generate_and_eval(
         "beginning_max_memory_usage": beginning_max_mem,
         "end_max_memory_usage": generation_max_mem,
         "n_prompt_ids": prompt_ids_len,
+        "prompt_truncated": prompt_was_truncated,
         "n_generated_tokens": int(curr_ids.shape[-1] - prompt_ids_len),
         "turn_wall_time": wall_time,
     }
