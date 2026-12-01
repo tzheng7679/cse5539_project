@@ -4,7 +4,7 @@ import pandas as pd
 import torch
 import transformers
 
-from specdec_hybrid import qualitative_speculative_generate_and_eval
+from specdec.qualitative import qualitative_speculative_generate_and_eval
 
 
 def run(
@@ -19,7 +19,13 @@ def run(
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    verifier = transformers.AutoModelForCausalLM.from_pretrained(verifier_name).to(device)  # type: ignore
+    verifier = transformers.AutoModelForCausalLM.from_pretrained(
+        verifier_name,
+        config={
+            "rope_type": "linear",
+            "factor": 2.0,
+        },
+    ).to(device)  # type: ignore
     drafter = transformers.AutoModelForCausalLM.from_pretrained(drafter_name).to(device)  # type: ignore
 
     for i in range(len(dataset)):
