@@ -45,8 +45,7 @@ def run(
     with open(data_path, "a") as json_file:
         timings = []
         for length in [1, 2, 8, 16]:
-            # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            device = torch.device("cpu")
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             use_rope = length * 1024 > DEFAULT_CONTEXT
             verifier = get_model(verifier_name, use_rope).to(device)  # type: ignore
             drafter = get_model(drafter_name, use_rope and not drafter_is_hybrid).to(device)  # type: ignore

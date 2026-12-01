@@ -20,13 +20,14 @@ def throughput_speculative_generate_and_eval(
     stop_token_id: int | None = None,
     include_stop_token: bool = False,
 ):
-    """Data for qualitative split. This does not include high-quality turn-to-turn timings
-    but does include some memory measurements and acceptance stats.
+    """Data for the throughput run. Intended to measure real-world speed of setup, at cost of not
+    including granular measurements of drafting quality. So just records walltime and # of generated
+    tokens without overhead from metric-keeping and memory usage
 
     Parameters
     ----------
-    turns : list[str]
-        The list of turns (i.e., prompt for each user turn)
+    prompt_str : str
+        The prompt. Only single prompt since throughput doesn't have multiturn data
     verifier : PreTrainedModel
     drafter : PreTrainedModel
     drafter_is_hybrid : bool
@@ -36,6 +37,9 @@ def throughput_speculative_generate_and_eval(
         Number of tokens to draft per cycle
     max_tokens : int
         Max tokens in context window
+    min_tokens : int
+        Minimum number of tokens we should generate.
+        Emperically, Gemma 1/2's tokenizers convert prompts in the 8k token split to something a bit greater than 8k tokens (like 8300, instead of the 8192 = 8K implied by the name). So, use this to say how many tokens we should generate for the prompt at minimum (truncating the prompt as needed to fit this).
     stop_token_str : str | None, optional
     stop_token_id : int | None, optional
         The ID of the token to stop generation at if encountered.
@@ -43,13 +47,14 @@ def throughput_speculative_generate_and_eval(
         RecurrentGemma-it seems to generate some EOS tokens, though I would guess that this
         won't have much of an effect on performance.
     include_stop_token : bool
-        Because SOMEONE (gemma-1) uses <eos><end_of_turn> to end a turn. So include the token if needed.
+        Because SOMEONE (gemma-1) uses <eos><end_of_turn> to end a turn. So include the token if needed, since we use <eos> as stop token (we use <eos> as the stop token as the model does not generate <end_of_turn> itself; only added by the template.
+
+        tldr; set true for Gemma-1 or recurrentgemma as verifier, false for Gemma-2 as verifier. For other models, probably should also be false.
 
     Returns
     -------
     - The generated tokens
-    - Cycle-level data about acceptance rates, number of tokens drafted
-    - Timing and memory usage data
+    - Timing, n_tokens_generated, and memory usage data
     """
     # handle stop token marshalling
     if stop_token_str is None and stop_token_id is None:
