@@ -8,6 +8,5 @@ run(
     drafter_is_hybrid=False,
     out_path=Path("data/v_gemma1_d_gemma1"),
     stop_str="<eos>",
-    min_tokens=128,
     include_stop_token=True,
 )

@@ -21,13 +21,13 @@ def throughput_speculative_generate_and_eval(
     include_stop_token: bool = False,
 ):
     """Data for the throughput run. Intended to measure real-world speed of setup, at cost of not
-    including granular measurements of drafting quality. So just records walltime and # of generated
+    including granular measurements of drafting quality. So just records wall-time and # of generated
     tokens without overhead from metric-keeping and memory usage
 
     Parameters
     ----------
     prompt_str : str
-        The prompt. Only single prompt since throughput doesn't have multiturn data
+        The prompt. Only single prompt since throughput doesn't have multi-turn data
     verifier : PreTrainedModel
     drafter : PreTrainedModel
     drafter_is_hybrid : bool
@@ -39,7 +39,7 @@ def throughput_speculative_generate_and_eval(
         Max tokens in context window
     min_tokens : int
         Minimum number of tokens we should generate.
-        Emperically, Gemma 1/2's tokenizers convert prompts in the 8k token split to something a bit greater than 8k
+        Empirically, Gemma 1/2's tokenizers convert prompts in the 8k token split to something a bit greater than 8k
         (like 8300, instead of the 8192 = 8K implied by the name).
         So, use this to say how many tokens we should generate for the prompt at minimum
         (truncating the prompt as needed to fit this).
@@ -54,7 +54,7 @@ def throughput_speculative_generate_and_eval(
         So include the token if needed, since we use <eos> as stop token
         (we use <eos> as the stop token as the model does not generate <end_of_turn> itself; only added by the template.
 
-        tldr; set true for Gemma-1 or recurrentgemma as verifier, false for Gemma-2 as verifier.
+        tldr; set true for Gemma-1 or RecurrentGemma as verifier, false for Gemma-2 as verifier.
         For other models, probably should also be false.
 
     Returns
@@ -85,11 +85,11 @@ def throughput_speculative_generate_and_eval(
         n_tokens_w_template = len(tokenizer.apply_chat_template([{"role": "user", "content": prompt_str}])["input_ids"])  # pyright: ignore[reportCallIssue, reportArgumentType]
         n_template_added_ids = n_tokens_w_template - n_tokens_wo_template
 
-        rbound = max_tokens - min_tokens - n_template_added_ids
+        r_bound = max_tokens - min_tokens - n_template_added_ids
     else:
-        rbound = max_tokens - min_tokens
-    truncated_str: str = tokenizer.decode(encoded_prompt[:rbound])  # type: ignore
-    prompt_was_truncated = rbound < len(encoded_prompt)
+        r_bound = max_tokens - min_tokens
+    truncated_str: str = tokenizer.decode(encoded_prompt[:r_bound])  # type: ignore
+    prompt_was_truncated = r_bound < len(encoded_prompt)
 
     torch.cuda.reset_peak_memory_stats()
     beginning_max_mem = torch.cuda.max_memory_allocated()

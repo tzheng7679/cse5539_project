@@ -1,8 +1,6 @@
-####################################################################################
 # NOTE: we are using a static cache for our recurrent states, but a dynamic cache for the attention states
 # This is a bit inconsistent, but it shouldn't make too much of a difference;
 # results with the baselines are done with a dynamic cache, so I stick with that here for consistency
-####################################################################################
 
 
 from typing import Any
@@ -119,10 +117,11 @@ class RecGemmaAttentionCache(DynamicCache):
             layer_idx = 2
         return super().get_seq_length(layer_idx)
 
-    def get_mask_sizes(self, cache_position: torch.Tensor, layer_idx: int) -> tuple[int, int]: # type: ignore
+    def get_mask_sizes(self, cache_position: torch.Tensor, layer_idx: int) -> tuple[int, int]:  # type: ignore
+        """Set so that this returns a non-empty mask; layer 0 is recurrent, so get from layer 2 instead"""
         if layer_idx % 3 != 2 and len(self.layers) > 2:
             layer_idx = 2
-        return super().get_mask_sizes(cache_position, layer_idx) # type: ignore
+        return super().get_mask_sizes(cache_position, layer_idx)  # type: ignore
 
 
 class RecGemmaCache:

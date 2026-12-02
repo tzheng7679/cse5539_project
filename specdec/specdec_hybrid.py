@@ -1,5 +1,3 @@
-import math
-
 import torch
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
@@ -32,7 +30,7 @@ def pass_uncached_tokens(
     -------
     _type_
         The output from the model after passing
-    """ 
+    """
 
     is_hybrid_cache = isinstance(cache, RecGemmaCache)
 

@@ -1,3 +1,4 @@
+import gc
 import json
 from pathlib import Path
 
@@ -5,27 +6,8 @@ import pandas as pd
 import torch
 import transformers
 
-from specdec.recurrentgemma_patch import patch_recurrent_gemma_stateful_prefill
+from runners.shared import DEFAULT_CONTEXT, get_model
 from specdec.throughput import throughput_speculative_generate_and_eval
-
-DEFAULT_CONTEXT = 8192
-
-
-def get_model(model_name: str, use_rope: bool):
-    config = transformers.AutoConfig.from_pretrained(model_name)
-    if use_rope:
-        rope_theta = getattr(config, "rope_theta", None) or 10000.0
-        config.rope_scaling = {
-            "rope_type": "linear",
-            "factor": 2.0,
-            "rope_theta": rope_theta,
-        }
-        assert config.max_position_embeddings == DEFAULT_CONTEXT, "since it's that for Gemma 1/2"
-        config.max_position_embeddings = DEFAULT_CONTEXT * 2
-    model = transformers.AutoModelForCausalLM.from_pretrained(model_name, config=config)
-    if "recurrentgemma" in model_name:
-        patch_recurrent_gemma_stateful_prefill(model)
-    return model
 
 
 def run(
@@ -37,9 +19,11 @@ def run(
     include_stop_token: bool,
     min_tokens: int,
 ):
+    device = "cuda"
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
     # stream to json file in case something breaks
+    timings = []
     data_path = out_path / "throughput.jsonl"
     try:
         existing_data = pd.read_json(data_path)
@@ -47,21 +31,32 @@ def run(
         existing_data = None
 
     with open(data_path, "a") as json_file:
-        timings = []
+        verifier = get_model(verifier_name, False).to(device)  # type: ignore
+        drafter = get_model(drafter_name, False).to(device)  # type: ignore
+        prev_len_use_rope = False
         for length in [1, 2, 8, 16]:
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            use_rope = length * 1024 > DEFAULT_CONTEXT
-            verifier = get_model(verifier_name, use_rope).to(device)  # type: ignore
-            drafter = get_model(drafter_name, use_rope and not drafter_is_hybrid).to(device)  # type: ignore
+            curr_len_use_rope = length * (2**10) > DEFAULT_CONTEXT
+            if curr_len_use_rope ^ prev_len_use_rope:
+                del verifier
+                gc.collect()
+                torch.cuda.empty_cache()
+                verifier = get_model(verifier_name, curr_len_use_rope).to(device)  # type: ignore
+
+                if not drafter_is_hybrid:
+                    del drafter
+                    gc.collect()
+                    torch.cuda.empty_cache()
+                    drafter = get_model(drafter_name, curr_len_use_rope).to(device)  # type: ignore
 
             dataset = pd.read_parquet(f"data/speed/throughput_{length}k")
             for i in range(len(dataset)):
                 problem = dataset.iloc[i]
                 id = problem["question_id"]
+                print(f"Running Q{i}, id: {id}")
 
-                print(existing_data)
                 if existing_data is None or not existing_data["question_id"].isin([id]).any():
                     assert len(problem["turns"]) == 1, "throughput run is only single turn"
+                    assert verifier.config.max_position_embeddings == DEFAULT_CONTEXT * 2, "should be 16384"
                     _token_ids, data = throughput_speculative_generate_and_eval(
                         problem["turns"][0],
                         verifier,
@@ -69,18 +64,17 @@ def run(
                         drafter_is_hybrid,
                         tokenizer,
                         gamma=5,
-                        max_tokens=DEFAULT_CONTEXT if not use_rope else DEFAULT_CONTEXT * 2,
+                        min_tokens=min_tokens,
+                        max_tokens=verifier.config.max_position_embeddings,
                         stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
                         include_stop_token=include_stop_token,
-                        min_tokens=min_tokens,
                     )
                     data["question_id"] = id
                     data["token_split"] = length
-                    data["rope"] = use_rope
+                    data["rope"] = curr_len_use_rope
                     json_file.write(json.dumps(data) + "\n")
                     json_file.flush()
                     timings.append(data)
 
-                print(i)
         timings_df = pd.DataFrame(timings)
         timings_df.to_parquet(out_path / "throughput.parquet")

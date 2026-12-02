@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pandas as pd
-import torch
 import transformers
 
+from runners.shared import get_model
 from specdec.qualitative import qualitative_speculative_generate_and_eval
 
 
@@ -18,26 +18,22 @@ def run(
     dataset = pd.read_parquet("data/speed/qualitative")
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    verifier = transformers.AutoModelForCausalLM.from_pretrained(
-        verifier_name,
-        config={
-            "rope_type": "linear",
-            "factor": 2.0,
-        },
-    ).to(device)  # type: ignore
-    drafter = transformers.AutoModelForCausalLM.from_pretrained(drafter_name).to(device)  # type: ignore
+    device = "cuda"
+    verifier = get_model(verifier_name, False).to(device)  # type: ignore
+    drafter = get_model(drafter_name, False).to(device)  # type: ignore
 
     for i in range(len(dataset)):
         problem = dataset.iloc[i]
-
         id = problem["question_id"]
+        print(f"starting q{i}, id: {id}")
+
         cycles_file = out_path / (f"cycles/{id}.parquet")
         metadata_file = out_path / (f"metadata/{id}.parquet")
         cycles_file.parent.mkdir(parents=True, exist_ok=True)
         metadata_file.parent.mkdir(parents=True, exist_ok=True)
+
         if not cycles_file.exists() or not metadata_file.exists():
-            token_ids, data, metadata = qualitative_speculative_generate_and_eval(
+            _token_ids, cycles_data, perf_data = qualitative_speculative_generate_and_eval(
                 problem["turns"],
                 verifier,
                 drafter,
@@ -49,10 +45,12 @@ def run(
                 include_stop_token=include_stop_token,
             )
 
-            cycles_df = pd.DataFrame(data)
+            print(f"id:{id}, {_token_ids.shape}")
+
+            cycles_df = pd.DataFrame(cycles_data)
             cycles_df["question_id"] = id
             cycles_df.to_parquet(cycles_file)
 
-            metadata_df = pd.DataFrame(metadata)
-            metadata_df["question_id"] = id
-            metadata_df.to_parquet(metadata_file)
+            perf_df = pd.DataFrame(perf_data)
+            perf_df["question_id"] = id
+            perf_df.to_parquet(metadata_file)
