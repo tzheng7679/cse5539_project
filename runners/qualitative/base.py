@@ -18,12 +18,15 @@ def run(
     dataset = pd.read_parquet("data/speed/qualitative")
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
-    device = "cuda"
+    # device = "cuda"
+    device = "cpu"
     verifier = get_model(verifier_name, False).to(device)  # type: ignore
     drafter = get_model(drafter_name, False).to(device)  # type: ignore
 
     for i in range(len(dataset)):
         problem = dataset.iloc[i]
+        if len(problem['turns']) <= 1:
+            continue
         id = problem["question_id"]
         print(f"starting q{i}, id: {id}")
 
@@ -32,7 +35,9 @@ def run(
         cycles_file.parent.mkdir(parents=True, exist_ok=True)
         metadata_file.parent.mkdir(parents=True, exist_ok=True)
 
-        if not cycles_file.exists() or not metadata_file.exists():
+        if cycles_file.exists() or metadata_file.exists():
+            print("data already exists, skipping")
+        else:
             _token_ids, cycles_data, perf_data = qualitative_speculative_generate_and_eval(
                 problem["turns"],
                 verifier,
