@@ -68,7 +68,7 @@ class RecGemmaStateCache:
             )
         for key, parent_block, attr in self._iter_recurrent_refs():
             t = getattr(parent_block, attr)
-            if key not in self.saved_states[self.cache_pos]: # i.e., if we haven't init'd the state for curr. pos.
+            if key not in self.saved_states[self.cache_pos]:  # i.e., if we haven't init'd the state for curr. pos.
                 self.saved_states[self.cache_pos][key] = torch.empty_like(t)
             # then this copies the state into the cache
             self.saved_states[self.cache_pos][key].copy_(t, non_blocking=True)
@@ -119,6 +119,11 @@ class RecGemmaAttentionCache(DynamicCache):
             layer_idx = 2
         return super().get_seq_length(layer_idx)
 
+    def get_mask_sizes(self, cache_position: torch.Tensor, layer_idx: int) -> tuple[int, int]: # type: ignore
+        if layer_idx % 3 != 2 and len(self.layers) > 2:
+            layer_idx = 2
+        return super().get_mask_sizes(cache_position, layer_idx) # type: ignore
+
 
 class RecGemmaCache:
     """Cache for both the attention and recurrent layers.
@@ -152,4 +157,3 @@ class RecGemmaCache:
 
     def get_seq_length(self, layer_idx: int = 0):
         return self.att_cache.get_seq_length(layer_idx)
-        

@@ -2,7 +2,7 @@ import torch
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
 
-from hybrid_cache import RecGemmaCache
+from specdec.hybrid_cache import RecGemmaCache
 from specdec.specdec_hybrid import get_new_tokens, pass_uncached_tokens
 
 

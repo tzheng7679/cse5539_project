@@ -2,7 +2,7 @@ import torch
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
 
-from hybrid_cache import RecGemmaCache
+from specdec.hybrid_cache import RecGemmaCache
 from specdec.specdec_hybrid import pass_uncached_tokens
 
 
@@ -39,7 +39,10 @@ def throughput_speculative_generate_and_eval(
         Max tokens in context window
     min_tokens : int
         Minimum number of tokens we should generate.
-        Emperically, Gemma 1/2's tokenizers convert prompts in the 8k token split to something a bit greater than 8k tokens (like 8300, instead of the 8192 = 8K implied by the name). So, use this to say how many tokens we should generate for the prompt at minimum (truncating the prompt as needed to fit this).
+        Emperically, Gemma 1/2's tokenizers convert prompts in the 8k token split to something a bit greater than 8k
+        (like 8300, instead of the 8192 = 8K implied by the name).
+        So, use this to say how many tokens we should generate for the prompt at minimum
+        (truncating the prompt as needed to fit this).
     stop_token_str : str | None, optional
     stop_token_id : int | None, optional
         The ID of the token to stop generation at if encountered.
@@ -47,9 +50,12 @@ def throughput_speculative_generate_and_eval(
         RecurrentGemma-it seems to generate some EOS tokens, though I would guess that this
         won't have much of an effect on performance.
     include_stop_token : bool
-        Because SOMEONE (gemma-1) uses <eos><end_of_turn> to end a turn. So include the token if needed, since we use <eos> as stop token (we use <eos> as the stop token as the model does not generate <end_of_turn> itself; only added by the template.
+        Because SOMEONE (gemma-1 family) uses <eos><end_of_turn> to end a turn.
+        So include the token if needed, since we use <eos> as stop token
+        (we use <eos> as the stop token as the model does not generate <end_of_turn> itself; only added by the template.
 
-        tldr; set true for Gemma-1 or recurrentgemma as verifier, false for Gemma-2 as verifier. For other models, probably should also be false.
+        tldr; set true for Gemma-1 or recurrentgemma as verifier, false for Gemma-2 as verifier.
+        For other models, probably should also be false.
 
     Returns
     -------
@@ -105,10 +111,10 @@ def throughput_speculative_generate_and_eval(
         drafter_cache = RecGemmaCache(drafter, gamma)
         drafter_att_cache = drafter_cache.att_cache
     else:
-        drafter_cache = DynamicCache()
+        drafter_cache = DynamicCache(config=drafter.config)
         drafter_att_cache = drafter_cache
 
-    verifier_cache = DynamicCache()
+    verifier_cache = DynamicCache(config=verifier.config)
     verifier_cache.activate_past_recording()
 
     # ====================================================================
@@ -156,9 +162,8 @@ def throughput_speculative_generate_and_eval(
     # ==================================================================
     drafter_out = pass_uncached_tokens(
         drafter,
-        curr_ids[:, drafter_cache.get_seq_length():max_tokens],
-        drafter_is_hybrid,
-        drafter_att_cache,
+        curr_ids[:, drafter_cache.get_seq_length() : max_tokens],
+        drafter_cache,
     )
 
     # record prefill memory stats
@@ -207,15 +212,16 @@ def throughput_speculative_generate_and_eval(
             ),
             dim=-1,
         )
-        verifier_out = verifier(
+        verifier_out = pass_uncached_tokens(
+            verifier,
             verifier_in,
-            past_key_values=verifier_cache,
-            use_cache=True,
+            verifier_cache,
+            n_drafted_tokens + 1,
         )
-
+        assert verifier_out is not None, "should be at > 0 tokens passed"
         # verifier tokens (length n_drafted_tokens + 1, because of bonus token at end)
-        verifier_logits = verifier_out.logits[0, -n_drafted_tokens - 1 :, :]
-        verifier_tokens = torch.argmax(verifier_logits, dim=-1)
+        assert verifier_out.logits.shape[1] == n_drafted_tokens + 1, "Should be this after passing logits_to_keep"
+        verifier_tokens = torch.argmax(verifier_out.logits[0], dim=-1)
 
         # =====================================================================
         # 3: Exact Greedy Verification & Metric Tagging
@@ -276,8 +282,10 @@ def throughput_speculative_generate_and_eval(
         # =====================================================================
         # roll back cache by number of rejected tokens;
         n_rejected = n_drafted_tokens - n_accepted_draft_tokens
-        drafter_cache.crop(min(0, -n_rejected + 1))  # type: ignore
-        verifier_cache.crop(min(0, -n_rejected))  # type: ignore
+        if n_rejected > 0:
+            verifier_cache.crop(-n_rejected)
+        if n_rejected > 1:
+            drafter_cache.crop(-(n_rejected - 1))
 
         if stop:
             break
@@ -291,7 +299,6 @@ def throughput_speculative_generate_and_eval(
             drafter_out = pass_uncached_tokens(
                 drafter,
                 curr_ids[:, drafter_cache_size:],
-                drafter_is_hybrid,
                 drafter_att_cache,
             )
     # end while
@@ -311,7 +318,7 @@ def throughput_speculative_generate_and_eval(
     }
 
     # clear memory from caches
-    drafter_cache = None
-    verifier_cache = None
+    del drafter_cache
+    del verifier_cache
 
     return curr_ids, data

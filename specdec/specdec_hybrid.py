@@ -1,22 +1,30 @@
+import math
+
 import torch
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
 
+from specdec.hybrid_cache import RecGemmaCache
+
+CHUNK_SIZE = 1024
+
 
 def pass_uncached_tokens(
-    model: PreTrainedModel, uncached_tokens: torch.Tensor, is_hybrid: bool, att_cache: DynamicCache
+    model: PreTrainedModel,
+    uncached_tokens: torch.Tensor,
+    cache: DynamicCache | RecGemmaCache,
+    logits_to_keep: int = 1,
 ):
     """Caches tokens in model KV cache that have not been passed yet.
 
     This is primarily intended for the drafter model, if it needs to add verifier's bonus token or EOS token
+    and prefill if we have a particularly long prompt
 
     Parameters
     ----------
     model : PreTrainedModel
     uncached_tokens : torch.Tensor
         The tensor of **uncached** tokens. So `curr_ids` or equivalent should be sliced before passing in
-    is_hybrid : bool
-        Whether model is a hybrid; this determines if we have to go token by token, since RecurrentGemma erases when passing > 1 tokens at once
     att_cache : DynamicCache
         The attention block cache; (RecGemmaCache.att_cache, if hybrid)
 
@@ -24,20 +32,22 @@ def pass_uncached_tokens(
     -------
     _type_
         The output from the model after passing
-    """  # noqa: E501
+    """ 
+
+    is_hybrid_cache = isinstance(cache, RecGemmaCache)
+
     model_out = None
-    if is_hybrid and att_cache.get_seq_length() > 0:
-        for i in range(uncached_tokens.shape[-1]):
-            model_out = model(
-                uncached_tokens[:, i : i + 1],
-                use_cache=True,
-                past_key_values=att_cache,
-            )
-    else:
+    for start in range(0, uncached_tokens.shape[-1], CHUNK_SIZE):
+        chunk = uncached_tokens[:, start : start + CHUNK_SIZE]
+        cur_pos = cache.get_seq_length()
+        cache_pos = torch.arange(cur_pos, cur_pos + chunk.shape[-1], device=chunk.device)
+        chunk_logits_to_keep = 1 if uncached_tokens.shape[-1] - start > CHUNK_SIZE else logits_to_keep
         model_out = model(
-            uncached_tokens,
+            chunk,
             use_cache=True,
-            past_key_values=att_cache,
+            past_key_values=cache.att_cache if is_hybrid_cache else cache,
+            cache_position=cache_pos,
+            logits_to_keep=chunk_logits_to_keep,
         )
     return model_out
 
@@ -61,5 +71,3 @@ def get_new_tokens(
         return_tensors="pt",
     )["input_ids"][:, last_end_of_turn_idx:]  # type: ignore
     return prompt_added_ids
-
-
