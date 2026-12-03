@@ -56,7 +56,9 @@ def run(
 
                 if existing_data is None or not existing_data["question_id"].isin([id]).any():
                     assert len(problem["turns"]) == 1, "throughput run is only single turn"
-                    assert verifier.config.max_position_embeddings == DEFAULT_CONTEXT * 2, "should be 16384"
+                    assert verifier.config.max_position_embeddings == DEFAULT_CONTEXT * (
+                        2 if curr_len_use_rope else 1
+                    ), "should be 16384"
                     _token_ids, data = throughput_speculative_generate_and_eval(
                         problem["turns"][0],
                         verifier,
