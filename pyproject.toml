@@ -7,10 +7,12 @@ requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.16.0",
     "bitsandbytes>=0.50.2",
+    "causal-conv1d>=1.7.0",
     "datasets>=5.1.0",
     "huggingface-hub>=1.33.0",
     "ipykernel>=7.4.0",
     "jupyter>=1.1.1",
+    "mamba-ssm>=2.3.2.post1",
     "pyarrow>=26.0.1",
     "torch>=2.14.1",
     "torchvision>=0.29.1",
@@ -20,10 +22,16 @@ dependencies = [
 
 [tool.uv]
 package = false
+no-build-isolation-package = ["mamba-ssm", "causal-conv1d"]
 
 [tool.uv.sources]
 torch = { index = "pytorch" }
 torchvision = { index = "pytorch" }
+causal-conv1d = { index = "astral-cu132" }
+
+[[tool.uv.index]]
+name = "astral-cu132"
+url = "https://wheels.astral.sh/simple/cu132/"
 
 [[tool.uv.index]]
 name = "pytorch"

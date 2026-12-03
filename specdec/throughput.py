@@ -2,8 +2,15 @@ import torch
 from transformers import PreTrainedModel, PreTrainedTokenizer
 from transformers.cache_utils import DynamicCache
 
-from specdec.hybrid_cache import RecGemmaCache
-from specdec.specdec_hybrid import pass_uncached_tokens
+from specdec.shared import (
+    ModelStr,
+    draft_remaining_tokens,
+    get_drafter_cache,
+    marshall_end_tokens,
+    match_tokens,
+    pass_uncached_tokens,
+    verify_tokens,
+)
 
 
 @torch.inference_mode()
@@ -11,7 +18,7 @@ def throughput_speculative_generate_and_eval(
     prompt_str: str,
     verifier: PreTrainedModel,
     drafter: PreTrainedModel,
-    drafter_is_hybrid: bool,
+    drafter_type: ModelStr,
     tokenizer: PreTrainedTokenizer,
     gamma: int,
     max_tokens: int,
@@ -63,15 +70,8 @@ def throughput_speculative_generate_and_eval(
     - Timing, n_tokens_generated, and memory usage data
     """
     # handle stop token marshalling
-    if stop_token_str is None and stop_token_id is None:
-        raise ValueError("Must pass stop_token_str or stop_token_id")
-    elif stop_token_id is None:
-        assert isinstance(stop_token_str, str), "should be str after 'if' check above"
-        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token_str)
-    # for tracking where the end of turns is; this is always used, even w/ gemma-1 which uses <eos><end_of_turn>
-    end_of_turn_id = tokenizer.convert_tokens_to_ids("<end_of_turn>")
-    assert isinstance(end_of_turn_id, int), "<end_of_turn> should be single id"
-
+    stop_token_id, _end_of_turn_id = marshall_end_tokens(tokenizer, stop_token_str, stop_token_id)
+        
     # check for template
     HAS_TEMPLATE = tokenizer.chat_template is not None
     if include_stop_token and not HAS_TEMPLATE:
@@ -80,6 +80,8 @@ def throughput_speculative_generate_and_eval(
     # So that we can use every prompt, truncate the prompt if we cannot generate at least min_tokens
     # (i.e., assuming the model doesn't emit stop_token, we should be able to generate at least min_tokens)
     encoded_prompt: list[int] = tokenizer.encode(prompt_str, add_special_tokens=False)
+    # could use get_new_tokens here, but would be a bit overkill since we never have > 1 turn
+    # so just use this instead
     if HAS_TEMPLATE:
         n_tokens_wo_template = len(encoded_prompt)
         n_tokens_w_template = len(tokenizer.apply_chat_template([{"role": "user", "content": prompt_str}])["input_ids"])  # pyright: ignore[reportCallIssue, reportArgumentType]
@@ -107,13 +109,7 @@ def throughput_speculative_generate_and_eval(
     stop: bool = False
     """Whether to stop generation. This is triggered by hitting the token limit or a stop_token_id"""
 
-    if drafter_is_hybrid:
-        drafter_cache = RecGemmaCache(drafter, gamma)
-        drafter_att_cache = drafter_cache.att_cache
-    else:
-        drafter_cache = DynamicCache(config=drafter.config)
-        drafter_att_cache = drafter_cache
-        drafter_cache.activate_past_recording()
+    drafter_cache = get_drafter_cache(drafter=drafter, drafter_type=drafter_type, gamma=gamma)
 
     verifier_cache = DynamicCache(config=verifier.config)
     verifier_cache.activate_past_recording()
@@ -164,9 +160,10 @@ def throughput_speculative_generate_and_eval(
     # START OF TURN DRAFTER PREFILL
     # ==================================================================
     drafter_out = pass_uncached_tokens(
-        drafter,
-        curr_ids[:, drafter_cache.get_seq_length() : max_tokens],
-        drafter_cache,
+        model=drafter,
+        model_type=drafter_type,
+        uncached_tokens=curr_ids[:, drafter_cache.get_seq_length() : max_tokens],
+        cache=drafter_cache,
     )
 
     # record prefill memory stats
@@ -175,32 +172,23 @@ def throughput_speculative_generate_and_eval(
         # =====================================================================
         # DRAFTER_GENERATION
         # =====================================================================
-        # get the first draft token from previous prefill/last round
-        assert drafter_out is not None, "Should not be none, since there are > 0 prompt tokens (or passed draft token)"
-        torch.argmax(drafter_out.logits[-1, -1], out=drafter_tokens[0])
-
+        assert drafter_out is not None and drafter_out.logits is not None, (
+            "Should not be none, since there are > 0 prompt tokens (or passed draft token)"
+        )
         # we can only draft `remaining_tokens` more tokens, before we run out of context length
         # (accounting for the already drafted token)
         remaining_tokens = max_tokens - curr_ids.shape[-1] - 1
         # then we can only draft up to gamma - 1 more tokens, or remaining tokens if less
-        max_draft_tokens = min(gamma - 1, remaining_tokens)
-        # and only draft `gamma - 1` more since we already have 1 draft candidate
-        n_drafted_tokens = 1
-        for prev_draft_token_idx in range(max_draft_tokens):
-            prev_draft_token = drafter_tokens[None, prev_draft_token_idx : prev_draft_token_idx + 1]
-            if prev_draft_token == stop_token_id:
-                break
-
-            if drafter_is_hybrid:
-                drafter_cache.save_rec_states()  # type: ignore
-            drafter_out = drafter(
-                prev_draft_token,
-                past_key_values=drafter_att_cache,
-                use_cache=True,
-            )
-            # NOTE: THIS is greedy sampling
-            torch.argmax(drafter_out.logits[0, -1, :], dim=-1, out=drafter_tokens[prev_draft_token_idx + 1])
-            n_drafted_tokens += 1
+        remaining_draft_tokens = min(gamma - 1, remaining_tokens)
+        drafter_out, n_drafted_tokens = draft_remaining_tokens(
+            drafter=drafter,
+            drafter_type=drafter_type,
+            prev_drafter_logits=drafter_out.logits,
+            drafter_tokens=drafter_tokens,
+            drafter_cache=drafter_cache,
+            stop_token_id=stop_token_id,
+            remaining_draft_tokens=remaining_draft_tokens,
+        )
 
         # =====================================================================
         # VERIFICATION
@@ -208,74 +196,24 @@ def throughput_speculative_generate_and_eval(
         # if first pass of turn, then pass turn prompt
         # otherwise, pass verifier token that still needs forward pass, and the drafted tokens
         # The verifier evaluates the current + drafted tokens
-        verifier_in = torch.concat(
-            (
-                curr_ids[:, verifier_cache.get_seq_length() :],
-                drafter_tokens[:n_drafted_tokens].unsqueeze(0),  # add dummy batch dimension to match curr_ids
-            ),
-            dim=-1,
-        )
-        verifier_out = pass_uncached_tokens(
-            verifier,
-            verifier_in,
-            verifier_cache,
-            n_drafted_tokens + 1,
-        )
-        assert verifier_out is not None, "should be at > 0 tokens passed"
-        # verifier tokens (length n_drafted_tokens + 1, because of bonus token at end)
-        assert verifier_out.logits.shape[1] == n_drafted_tokens + 1, "Should be this after passing logits_to_keep"
-        verifier_tokens = torch.argmax(verifier_out.logits[0], dim=-1)
+        verifier_tokens = verify_tokens(verifier, curr_ids, drafter_tokens, verifier_cache, n_drafted_tokens)
 
         # =====================================================================
         # 3: Exact Greedy Verification & Metric Tagging
         # =====================================================================
         # check which of the tokens from the drafter match the verifier (eq)
-        eq = drafter_tokens[:n_drafted_tokens] == verifier_tokens[:-1]  # exclude verifier-only token at end
-        n_matching_tokens = n_drafted_tokens if eq.all() else eq.int().argmin()
-        matching_tokens = drafter_tokens[:n_matching_tokens]
-
-        # only add verifier correction/bonus token if
-        # - last accepted draft token is not EOS
-        # - we have the room for it
-        # makes sure that we don't accept another token if we accept an EOS
-        # this only matters if all drafted tokens are accepted (since EOS is always at end of draft sequence)
-        # but written like this for simplicity
-        n_accepted_draft_tokens: int  # number of tokens from draft block to accept
-
-        stop_token_offset = 1 if include_stop_token else 0
-        """include 1 extra token (i.e., the stop token) if wanted"""
-
-        if n_matching_tokens > 0 and matching_tokens[-1] == stop_token_id:
-            stop = True
-
-            accepted_tokens = matching_tokens[: matching_tokens.shape[-1] - 1 + stop_token_offset]
-            # same as n_matching_tokens UNLESS we accepted an EOS token; then it is `n_matching_tokens - 1`
-            n_accepted_draft_tokens = accepted_tokens.shape[-1]
-        # check that we should add the verifier token
-        elif curr_ids.shape[-1] + n_matching_tokens >= max_tokens:
-            stop = True
-            assert curr_ids.shape[-1] + n_matching_tokens <= max_tokens, (
-                "we will never have more matching tokens than remaining tokens"
-            )
-            accepted_tokens = matching_tokens
-            n_accepted_draft_tokens = accepted_tokens.shape[-1]
-        else:
-            # add verifier token at end otherwise, unless it is EOT/EOS
-            if verifier_tokens[n_matching_tokens] == stop_token_id:
-                stop = True
-                accepted_tokens = drafter_tokens[: n_matching_tokens + stop_token_offset]
-                n_accepted_draft_tokens = accepted_tokens.shape[-1]
-            else:
-                # what should happen most of the time
-                # accept some draft tokens, reject >= 1
-                accepted_tokens = torch.cat(
-                    (
-                        drafter_tokens[:n_matching_tokens],
-                        verifier_tokens[n_matching_tokens : n_matching_tokens + 1],
-                    ),
-                    dim=-1,
-                )
-                n_accepted_draft_tokens = int(n_matching_tokens)
+        # eq = drafter_tokens[:n_drafted_tokens] == verifier_tokens[:-1]  # exclude verifier-only token at end
+        # n_matching_tokens = n_drafted_tokens if eq.all() else eq.int().argmin()
+        # matching_tokens = drafter_tokens[:n_matching_tokens]
+        accepted_tokens, stop, _n_matching_tokens, n_accepted_draft_tokens = match_tokens(
+            drafter_tokens=drafter_tokens,
+            verifier_tokens=verifier_tokens,
+            n_curr_ids=curr_ids.shape[-1],
+            n_drafted_tokens=n_drafted_tokens,
+            stop_token_id=stop_token_id,
+            include_stop_token=include_stop_token,
+            max_tokens=max_tokens,
+        )
 
         # The verified tokens produced this round
         curr_ids = torch.cat((curr_ids, accepted_tokens.unsqueeze(0)), dim=-1)  # accepted_tokens is 1d, so add dim
@@ -288,7 +226,6 @@ def throughput_speculative_generate_and_eval(
         drafter_cache.crop(min(0, -n_rejected + 1))  # type: ignore
         verifier_cache.crop(min(0, -n_rejected))  # type: ignore
 
-
         if stop:
             break
 
@@ -299,9 +236,10 @@ def throughput_speculative_generate_and_eval(
             drafter_cache_size = drafter_cache.get_seq_length()
             assert drafter_cache_size < curr_ids.shape[-1], "Should have to pass at least verifier token"
             drafter_out = pass_uncached_tokens(
-                drafter,
-                curr_ids[:, drafter_cache_size:],
-                drafter_att_cache,
+                model=drafter,
+                model_type=drafter_type,
+                uncached_tokens=curr_ids[:, drafter_cache_size:],
+                cache=drafter_cache,
             )
     # end while
 

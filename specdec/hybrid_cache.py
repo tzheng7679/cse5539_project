@@ -6,6 +6,7 @@
 from typing import Any
 
 import torch
+from transformers import PreTrainedModel
 from transformers.cache_utils import DynamicCache
 
 
@@ -136,7 +137,7 @@ class RecGemmaCache:
     rec_cache: RecGemmaStateCache
     att_cache: RecGemmaAttentionCache
 
-    def __init__(self, model, gamma: int):
+    def __init__(self, model: PreTrainedModel, gamma: int):
         model.model._setup_cache(
             model.config,
             batch=1,
