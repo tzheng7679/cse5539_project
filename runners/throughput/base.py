@@ -19,6 +19,7 @@ def run(
     include_stop_token: bool,
     min_tokens: int,
 ):
+    print("running throughput run")
     device = "cuda"
     tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
@@ -48,11 +49,13 @@ def run(
                     torch.cuda.empty_cache()
                     drafter = get_model(drafter_name, curr_len_use_rope).to(device)  # type: ignore
 
+            prev_len_use_rope = curr_len_use_rope
+
             dataset = pd.read_parquet(f"data/speed/throughput_{length}k")
             for i in range(len(dataset)):
                 problem = dataset.iloc[i]
                 id = problem["question_id"]
-                print(f"Running Q{i}, id: {id}")
+                print(f"Starting Q{i}, id: {id}")
 
                 if existing_data is None or not existing_data["question_id"].isin([id]).any():
                     assert len(problem["turns"]) == 1, "throughput run is only single turn"
@@ -71,12 +74,15 @@ def run(
                         stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
                         include_stop_token=include_stop_token,
                     )
+                    print(f"Finished running Q{i}, id: {id}")
                     data["question_id"] = id
                     data["token_split"] = length
                     data["rope"] = curr_len_use_rope
                     json_file.write(json.dumps(data) + "\n")
                     json_file.flush()
                     timings.append(data)
+                else:
+                    print("Skipping")
 
         timings_df = pd.DataFrame(timings)
         timings_df.to_parquet(out_path / "throughput.parquet")
