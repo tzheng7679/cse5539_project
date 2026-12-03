@@ -99,6 +99,7 @@ def qualitative_speculative_generate_and_eval(
     else:
         drafter_cache = DynamicCache()
         drafter_att_cache = drafter_cache
+        drafter_cache.activate_past_recording()
 
     verifier_cache = DynamicCache()
     verifier_cache.activate_past_recording()

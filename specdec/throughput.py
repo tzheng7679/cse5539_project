@@ -66,7 +66,7 @@ def throughput_speculative_generate_and_eval(
     if stop_token_str is None and stop_token_id is None:
         raise ValueError("Must pass stop_token_str or stop_token_id")
     elif stop_token_id is None:
-        assert stop_token_id is str, "should be str after 'if' check above"
+        assert isinstance(stop_token_str, str), "should be str after 'if' check above"
         stop_token_id = tokenizer.convert_tokens_to_ids(stop_token_str)
     # for tracking where the end of turns is; this is always used, even w/ gemma-1 which uses <eos><end_of_turn>
     end_of_turn_id = tokenizer.convert_tokens_to_ids("<end_of_turn>")
@@ -113,9 +113,12 @@ def throughput_speculative_generate_and_eval(
     else:
         drafter_cache = DynamicCache(config=drafter.config)
         drafter_att_cache = drafter_cache
+        drafter_cache.activate_past_recording()
 
     verifier_cache = DynamicCache(config=verifier.config)
     verifier_cache.activate_past_recording()
+
+    print("starting generation")
 
     # ====================================================================
     # PRE-TURN SETUP
@@ -282,10 +285,9 @@ def throughput_speculative_generate_and_eval(
         # =====================================================================
         # roll back cache by number of rejected tokens;
         n_rejected = n_drafted_tokens - n_accepted_draft_tokens
-        if n_rejected > 0:
-            verifier_cache.crop(-n_rejected)
-        if n_rejected > 1:
-            drafter_cache.crop(-(n_rejected - 1))
+        drafter_cache.crop(min(0, -n_rejected + 1))  # type: ignore
+        verifier_cache.crop(min(0, -n_rejected))  # type: ignore
+
 
         if stop:
             break
@@ -305,6 +307,7 @@ def throughput_speculative_generate_and_eval(
 
     # at end of turn, add metadata stats
     end_gen_event.record()
+    print("Finished generating")
     torch.cuda.synchronize()
     generation_max_mem = torch.cuda.max_memory_allocated()
     wall_time = start_gen_event.elapsed_time(end_gen_event)

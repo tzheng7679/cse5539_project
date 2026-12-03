@@ -24,8 +24,6 @@ def run(
 
     for i in range(len(dataset)):
         problem = dataset.iloc[i]
-        if len(problem['turns']) <= 1:
-            continue
         id = problem["question_id"]
         print(f"starting q{i}, id: {id}")
 
