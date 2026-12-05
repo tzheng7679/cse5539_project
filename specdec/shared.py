@@ -143,7 +143,7 @@ def get_new_tokens(
 
 def get_drafter_cache(
     drafter: PreTrainedModel,
-    drafter_type: str,
+    drafter_type: ModelStr,
     gamma: int | None = None,
 ) -> DynamicCache | RecGemmaCache:
     match drafter_type:
