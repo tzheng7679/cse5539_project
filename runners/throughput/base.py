@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import torch
 
-from runners.shared import DEFAULT_CONTEXT, get_model, get_tokenizer
+from runners.shared import get_model, get_tokenizer, use_rope
 from specdec.shared import ModelStr
 from specdec.throughput import throughput_speculative_generate_and_eval
 
@@ -44,32 +44,42 @@ def run(
         existing_data = None
 
     with open(data_path, "a") as json_file:
-        verifier = get_model(verifier_name, False, device_map=device)
-        drafter = get_model(drafter_name, False, device_map=device)
+        prev_len_verifier_use_rope, rope_factor = use_rope(verifier_name, 0)
+        verifier = get_model(verifier_name, prev_len_verifier_use_rope, rope_factor, device_map=device)
+        prev_len_drafter_use_rope, rope_factor = use_rope(drafter_name, 0)
+        drafter = get_model(drafter_name, prev_len_drafter_use_rope, rope_factor, device_map=device)
         warmup(verifier, tokenizer)
         warmup(drafter, tokenizer)
-        prev_len_use_rope = False
-        for length in [1, 2, 8, 16]:
-            curr_len_use_rope = length * (2**10) > DEFAULT_CONTEXT
-            if curr_len_use_rope ^ prev_len_use_rope:
+
+        for length_k in [1, 2, 8, 16]:
+            length = length_k * 2**10
+            verifier_use_rope, verifier_rope_factor = use_rope(verifier_name, length)
+            if verifier_use_rope ^ prev_len_verifier_use_rope:
                 del verifier
                 gc.collect()
                 torch.cuda.empty_cache()
-                verifier = get_model(verifier_name, curr_len_use_rope, device_map=device)
+                verifier = get_model(verifier_name, verifier_use_rope, verifier_rope_factor, device_map=device)
+            prev_len_verifier_use_rope = verifier_use_rope
 
-                # only use rope for transformers; recurrentgemma and mamba don't need it
-                if drafter_type == "transformer":
+            # only use rope for transformers; recurrentgemma and mamba don't need it
+            if drafter_type == "transformer":
+                drafter_use_rope, drafter_rope_factor = use_rope(drafter_name, length)
+                if drafter_use_rope ^ prev_len_drafter_use_rope:
                     del drafter
                     gc.collect()
                     torch.cuda.empty_cache()
-                    drafter = get_model(drafter_name, curr_len_use_rope, device_map=device)
-                warmup(drafter, tokenizer)
-                warmup(verifier, tokenizer)
+                    drafter = get_model(drafter_name, drafter_use_rope, drafter_rope_factor, device_map=device)
+                prev_len_drafter_use_rope = drafter_use_rope
+            else:
+                drafter_use_rope = False
+                drafter_rope_factor = None
 
-            prev_len_use_rope = curr_len_use_rope
+            warmup(drafter, tokenizer)
+            warmup(verifier, tokenizer)
 
-            dataset = pd.read_parquet(f"data/speed/throughput_{length}k").groupby("category")
-            dataset = dataset.sample(N_SAMPLES // dataset.ngroups, random_state=length)
+
+            dataset = pd.read_parquet(f"data/speed/throughput_{length_k}k").groupby("category")
+            dataset = dataset.sample(N_SAMPLES // dataset.ngroups, random_state=length_k)
             # NOTE: fine for speed-bench, since each ISL
             # always 3 groups, and always 90 samples, which divides evenly
             # and always same number of questions per entropy level
@@ -82,9 +92,6 @@ def run(
 
                 if existing_data is None or not existing_data["question_id"].isin([id]).any():
                     assert len(problem["turns"]) == 1, "throughput run is only single turn"
-                    assert verifier.config.max_position_embeddings == DEFAULT_CONTEXT * (
-                        2 if curr_len_use_rope else 1
-                    ), "should be 16384"
                     _token_ids, data = throughput_speculative_generate_and_eval(
                         prompt_str=problem["turns"][0],
                         verifier=verifier,
@@ -99,8 +106,10 @@ def run(
                     )
                     print(f"Finished running Q{i}, id: {id}")
                     data["question_id"] = id
-                    data["token_split"] = length
-                    data["rope"] = curr_len_use_rope
+                    data["token_split"] = length_k
+                    data["rope"] = drafter_use_rope | verifier_use_rope
+                    data["d_rope_factor"] = drafter_rope_factor
+                    data["v_rope_factor"] = verifier_rope_factor
                     json_file.write(json.dumps(data) + "\n")
                     json_file.flush()
                     timings.append(data)

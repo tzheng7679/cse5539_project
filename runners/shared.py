@@ -3,21 +3,34 @@ import transformers
 
 from specdec.recurrentgemma_patch import patch_recurrent_gemma_stateful_prefill
 
-DEFAULT_CONTEXT = 8192
 
-
-def get_model(model_name: str, use_rope: bool, **kwargs):
+def use_rope(model_name: str, target_len: int):
     config = transformers.AutoConfig.from_pretrained(model_name)
     config.dtype = torch.bfloat16
+    if hasattr(config, "max_position_embeddings") and target_len > config.max_position_embeddings:
+        assert isinstance(config.max_position_embeddings, int), "true after if"
+        return True, target_len / config.max_position_embeddings
+    return False, None
+
+
+def get_model(model_name: str, use_rope: bool, rope_factor: float | None, **kwargs):
+    config = transformers.AutoConfig.from_pretrained(model_name)
+    config.dtype = torch.bfloat16
+
     if use_rope:
+        assert hasattr(config, "max_position_embeddings") and isinstance(config.max_position_embeddings, int), (
+            "should exist on config"
+        )
+        assert rope_factor is not None, "should be set if using rope"
+        old_max_embeddings = config.max_position_embeddings
         rope_theta = getattr(config, "rope_theta", None) or 10000.0
+
         config.rope_scaling = {
             "rope_type": "linear",
-            "factor": 2.0,
+            "factor": rope_factor,
             "rope_theta": rope_theta,
         }
-        assert config.max_position_embeddings == DEFAULT_CONTEXT, "since it's that for Gemma 1/2"
-        config.max_position_embeddings = DEFAULT_CONTEXT * 2
+        config.max_position_embeddings = int(old_max_embeddings * rope_factor)
     model = transformers.AutoModelForCausalLM.from_pretrained(model_name, config=config, **kwargs)
     if "recurrentgemma" in model_name:
         patch_recurrent_gemma_stateful_prefill(model)
