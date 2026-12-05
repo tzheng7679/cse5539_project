@@ -1,24 +1,26 @@
 from pathlib import Path
 
 import pandas as pd
-import transformers
 
-from runners.shared import get_model
+from runners.shared import get_model, get_tokenizer
 from specdec.qualitative import qualitative_speculative_generate_and_eval
+from specdec.shared import ModelStr
 
 
 def run(
     verifier_name: str,
     drafter_name: str,
-    drafter_is_hybrid: bool,
+    drafter_type: ModelStr,
     out_path: Path,
     stop_str: str,
+    eot_str: str | None,
     include_stop_token: bool,
 ):
+    assert drafter_type in ["transformer", "mamba", "hybrid"]
     dataset = pd.read_parquet("data/speed/qualitative")
-    tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
 
     device = "cuda"
+    tokenizer = get_tokenizer(verifier_name, device_map=device)
     verifier = get_model(verifier_name, False).to(device)  # type: ignore
     drafter = get_model(drafter_name, False).to(device)  # type: ignore
 
@@ -37,14 +39,15 @@ def run(
         else:
             print(f"starting {i}, id:{id}")
             _token_ids, cycles_data, perf_data = qualitative_speculative_generate_and_eval(
-                problem["turns"],
-                verifier,
-                drafter,
-                drafter_is_hybrid,
-                tokenizer,
+                turns=problem["turns"],
+                verifier=verifier,
+                drafter=drafter,
+                tokenizer=tokenizer,
+                drafter_type=drafter_type,
                 gamma=5,
                 max_tokens=verifier.config.max_position_embeddings,
-                stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
+                stop_token=stop_str,
+                eot_token=eot_str,
                 include_stop_token=include_stop_token,
             )
 

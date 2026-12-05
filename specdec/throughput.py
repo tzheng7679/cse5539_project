@@ -22,9 +22,8 @@ def throughput_speculative_generate_and_eval(
     tokenizer: PreTrainedTokenizer,
     gamma: int,
     max_tokens: int,
+    stop_token: str | int,
     min_tokens: int = 0,
-    stop_token_str: str | None = None,
-    stop_token_id: int | None = None,
     include_stop_token: bool = False,
 ):
     """Data for the throughput run. Intended to measure real-world speed of setup, at cost of not
@@ -70,12 +69,10 @@ def throughput_speculative_generate_and_eval(
     - Timing, n_tokens_generated, and memory usage data
     """
     # handle stop token marshalling
-    stop_token_id, _end_of_turn_id = marshall_end_tokens(tokenizer, stop_token_str, stop_token_id)
-        
+    stop_token_id, _ = marshall_end_tokens(tokenizer, stop_token, None)
+
     # check for template
     HAS_TEMPLATE = tokenizer.chat_template is not None
-    if include_stop_token and not HAS_TEMPLATE:
-        raise ValueError("Will not include stop token in turn content if missing template")
 
     # So that we can use every prompt, truncate the prompt if we cannot generate at least min_tokens
     # (i.e., assuming the model doesn't emit stop_token, we should be able to generate at least min_tokens)

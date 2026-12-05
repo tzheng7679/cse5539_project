@@ -22,9 +22,9 @@ def qualitative_speculative_generate_and_eval(
     tokenizer: PreTrainedTokenizer,
     gamma: int,
     max_tokens: int,
-    drafter_type: ModelStr = "transformer",
-    stop_token_str: str | None = None,
-    stop_token_id: int | None = None,
+    drafter_type: ModelStr,
+    stop_token: str | int,
+    eot_token: str | int | None,
     include_stop_token: bool = False,
 ):
     """Data for qualitative split. This does not include high-quality turn-to-turn timings
@@ -43,14 +43,25 @@ def qualitative_speculative_generate_and_eval(
         Number of tokens to draft per cycle
     max_tokens : int
         Max tokens in context window
-    stop_token_str : str | None, optional
-    stop_token_id : int | None, optional
-        The ID of the token to stop generation at if encountered.
-        Note, this isn't intended to account for EOS tokens, but rather end of turn tokens.
-        RecurrentGemma-it seems to generate some EOS tokens, though I would guess that this
-        won't have much of an effect on performance.
+    stop_token: str | int | None, optional
+        The token to stop generation at if encountered. Concretely, this is
+        - `<eos>` for gemma1 & recurrentgemma
+        - `<end_of_turn>` for gemma2
+        - `<|endoftext|>` for pythia/mamba
+
+        I.e., this is the `endoftext` token when the model uses `endoftext`/`endofsequence` to end a turn
+        (like with Gemma-1, which uses `<eos><end_of_turn>` to terminate a turn; since <eos> is first,
+        pass just <eos> for this)
+
+        If the model uses just `<end_of_turn>` to stop a turn (just Gemma-2), then pass `<end_of_turn>`.
+    eot_token : str | int | None
+        The ID of the token marking the end of turn. This can be the same as `stop_token`, since Gemma-2 and
+        Mamba/Pythia share the same stop and eot tokens (`<end_of_turn>` and `<|endoftext|>`, respectively).
+        
+        If not using a chat model, then can be none.
     include_stop_token : bool
-        Because SOMEONE (gemma-1) uses <eos><end_of_turn> to end a turn. So include the token if needed.
+        Because SOMEONE (gemma-1/recurrentgemma) uses <eos><end_of_turn> to end a turn. So include the <eos> if needed,
+        since it won't be added by the chat template.
 
     Returns
     -------
@@ -58,10 +69,12 @@ def qualitative_speculative_generate_and_eval(
     - Cycle-level data about acceptance rates, number of tokens drafted
     - Timing and memory usage data
     """
-    stop_token_id, end_of_turn_id = marshall_end_tokens(tokenizer, stop_token_str, stop_token_id)
+    stop_token_id, end_of_turn_id = marshall_end_tokens(tokenizer, stop_token, eot_token)
 
     # check for template
     HAS_TEMPLATE = tokenizer.chat_template is not None
+    if HAS_TEMPLATE and end_of_turn_id is None:
+        raise ValueError("No <eot> token given when tokenizer has chat template")
     if include_stop_token and not HAS_TEMPLATE:
         raise ValueError("Will not include stop token in turn content if missing template")
 
@@ -129,6 +142,7 @@ def qualitative_speculative_generate_and_eval(
         # So add this check
         if HAS_TEMPLATE:
             # tokens that occur before the user prompt for the current turn
+            assert end_of_turn_id is not None, "since we already check this earlier"
             new_message = {"role": "user", "content": turn_str}
             prompt_added_ids = get_new_tokens(tokenizer, end_of_turn_id, messages, new_message).to(verifier.device)
             messages.append(new_message)

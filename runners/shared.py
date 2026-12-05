@@ -20,3 +20,32 @@ def get_model(model_name: str, use_rope: bool):
     if "recurrentgemma" in model_name:
         patch_recurrent_gemma_stateful_prefill(model)
     return model
+
+
+def get_tokenizer(verifier_name: str, **kwargs) -> transformers.PreTrainedTokenizer:
+    """ALWAYS call this with the verifier model's name (since that's the tokens that we should be referencing)
+
+    Parameters
+    ----------
+    verifier_name : str
+    kwargs
+        Intended for `device_map` specifically, but can be any other kwargs needed for `AutoTokenizer.from_pretrained`
+    """
+    tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name, **kwargs)
+    # because it doesn't have this added by default
+    # so add so that apply_chat_template works
+    if verifier_name == "allenai/open-instruct-pythia-6.9b-tulu":
+        tokenizer.chat_template = (
+            "{% for message in messages %}"
+            "{% if message['role'] == 'user' %}"
+            "{{ '<|user|>\n' + message['content'] + '\n' }}"
+            "{% elif message['role'] == 'assistant' %}"
+            "{{ '<|assistant|>\n' + message['content'] + eos_token + '\n' }}"
+            "{% endif %}"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}"
+            "{{ '<|assistant|>\n' }}"
+            "{% endif %}"
+        )
+
+    return tokenizer

@@ -289,8 +289,8 @@ def match_tokens(
     return accepted_tokens, stop, n_matching_tokens, n_accepted_draft_tokens
 
 
-def marshall_end_tokens(tokenizer, stop_token_str, stop_token_id):
-    """handle stop token marshalling. Checks that we can get a single, int for stop_token_id.
+def marshall_end_tokens(tokenizer, stop_token: str | int, eot_token: str | int | None):
+    """handle stop token marshalling. Checks that we can get a single int for stop_token_id and eot_token_id.
 
     Parameters
     ----------
@@ -311,13 +311,22 @@ def marshall_end_tokens(tokenizer, stop_token_str, stop_token_id):
     ValueError
         _description_
     """
-    if stop_token_str is None and stop_token_id is None:
-        raise ValueError("Must pass stop_token_str or stop_token_id")
-    elif stop_token_id is None:
-        assert isinstance(stop_token_str, str), "should be str after 'if' check above"
-        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token_str)  # type: ignore
+    if isinstance(stop_token, str):
+        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token)  # type: ignore
         assert isinstance(stop_token_id, int), "should be single int"
+    elif isinstance(stop_token, int):
+        stop_token_id = stop_token
+    else:
+        raise TypeError("stop_token should be passed, and as an int or str")
+
+    if eot_token is None:
+        eot_token_id = None
+    elif isinstance(eot_token, str):
+        eot_token_id = tokenizer.convert_tokens_to_ids(eot_token)  # type: ignore
+        assert isinstance(eot_token_id, int), "should be single int"
+    elif isinstance(eot_token, int):
+        eot_token_id = eot_token
+    else:
+        raise TypeError("eot_token should be passed, and as an int or str")
     # for tracking where the end of turns is; this is always used, even w/ gemma-1 which uses <eos><end_of_turn>
-    end_of_turn_id = tokenizer.convert_tokens_to_ids("<end_of_turn>")
-    assert isinstance(end_of_turn_id, int), "<end_of_turn> should be single id"
-    return stop_token_id, end_of_turn_id
+    return stop_token_id, eot_token_id

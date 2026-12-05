@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pandas as pd
 import torch
-import transformers
 
-from runners.shared import DEFAULT_CONTEXT, get_model
+from runners.shared import DEFAULT_CONTEXT, get_model, get_tokenizer
+from specdec.shared import ModelStr
 from specdec.throughput import throughput_speculative_generate_and_eval
 
 N_SAMPLES = 90
@@ -23,7 +23,7 @@ def warmup(model, tokenizer):
 def run(
     verifier_name: str,
     drafter_name: str,
-    drafter_is_hybrid: bool,
+    drafter_type: ModelStr,
     out_path: Path,
     stop_str: str,
     include_stop_token: bool,
@@ -31,7 +31,7 @@ def run(
 ):
     print("running throughput run")
     device = "cuda"
-    tokenizer = transformers.AutoTokenizer.from_pretrained(verifier_name)
+    tokenizer = get_tokenizer(verifier_name, device_map=device)
 
     # stream to json file in case something breaks
     timings = []
@@ -55,7 +55,8 @@ def run(
                 torch.cuda.empty_cache()
                 verifier = get_model(verifier_name, curr_len_use_rope).to(device)  # type: ignore
 
-                if not drafter_is_hybrid:
+                # only use rope for transformers; recurrentgemma and mamba don't need it
+                if drafter_type == 'transformer':
                     del drafter
                     gc.collect()
                     torch.cuda.empty_cache()
@@ -83,15 +84,15 @@ def run(
                         2 if curr_len_use_rope else 1
                     ), "should be 16384"
                     _token_ids, data = throughput_speculative_generate_and_eval(
-                        problem["turns"][0],
-                        verifier,
-                        drafter,
-                        drafter_is_hybrid,
-                        tokenizer,
+                        prompt_str=problem["turns"][0],
+                        verifier=verifier,
+                        drafter=drafter,
+                        drafter_type=drafter_type,
+                        tokenizer=tokenizer,
                         gamma=5,
                         min_tokens=min_tokens,
                         max_tokens=verifier.config.max_position_embeddings,
-                        stop_token_id=tokenizer.convert_tokens_to_ids(stop_str),
+                        stop_token=stop_str,
                         include_stop_token=include_stop_token,
                     )
                     print(f"Finished running Q{i}, id: {id}")
