@@ -183,9 +183,10 @@ def draft_remaining_tokens(
             break
 
         if drafter_type == "recgemma":
-            drafter_cache.save_rec_states()  # type: ignore
+            assert isinstance(drafter_cache, RecGemmaCache), "should be so if recgemma drafter"
+            drafter_cache.save_rec_states()
 
-            # get logit
+        # get logits
         drafter_out = pass_uncached_tokens(
             model=drafter,
             uncached_tokens=prev_draft_token,
@@ -289,7 +290,7 @@ def match_tokens(
     return accepted_tokens, stop, n_matching_tokens, n_accepted_draft_tokens
 
 
-def marshall_end_tokens(tokenizer, stop_token: str | int, eot_token: str | int | None):
+def marshall_end_tokens(tokenizer, stop_token: str | int, eot_token: str | int | None) -> tuple[int, int | None]:
     """handle stop token marshalling. Checks that we can get a single int for stop_token_id and eot_token_id.
 
     Parameters
@@ -312,7 +313,7 @@ def marshall_end_tokens(tokenizer, stop_token: str | int, eot_token: str | int |
         _description_
     """
     if isinstance(stop_token, str):
-        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token)  # type: ignore
+        stop_token_id = tokenizer.convert_tokens_to_ids(stop_token)
         assert isinstance(stop_token_id, int), "should be single int"
     elif isinstance(stop_token, int):
         stop_token_id = stop_token
@@ -322,7 +323,7 @@ def marshall_end_tokens(tokenizer, stop_token: str | int, eot_token: str | int |
     if eot_token is None:
         eot_token_id = None
     elif isinstance(eot_token, str):
-        eot_token_id = tokenizer.convert_tokens_to_ids(eot_token)  # type: ignore
+        eot_token_id = tokenizer.convert_tokens_to_ids(eot_token)
         assert isinstance(eot_token_id, int), "should be single int"
     elif isinstance(eot_token, int):
         eot_token_id = eot_token

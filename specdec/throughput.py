@@ -220,8 +220,8 @@ def throughput_speculative_generate_and_eval(
         # =====================================================================
         # roll back cache by number of rejected tokens;
         n_rejected = n_drafted_tokens - n_accepted_draft_tokens
-        drafter_cache.crop(min(0, -n_rejected + 1))  # type: ignore
-        verifier_cache.crop(min(0, -n_rejected))  # type: ignore
+        drafter_cache.crop(min(0, -n_rejected + 1))
+        verifier_cache.crop(min(0, -n_rejected))
 
         if stop:
             break

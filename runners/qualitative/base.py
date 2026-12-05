@@ -21,8 +21,8 @@ def run(
 
     device = "cuda"
     tokenizer = get_tokenizer(verifier_name, device_map=device)
-    verifier = get_model(verifier_name, False).to(device)  # type: ignore
-    drafter = get_model(drafter_name, False).to(device)  # type: ignore
+    verifier = get_model(verifier_name, False, device_map=device)
+    drafter = get_model(drafter_name, False, device_map=device)
 
     for i in range(len(dataset)):
         problem = dataset.iloc[i]

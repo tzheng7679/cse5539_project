@@ -11,6 +11,7 @@ from specdec.throughput import throughput_speculative_generate_and_eval
 
 N_SAMPLES = 90
 
+
 def warmup(model, tokenizer):
     for i in range(5):
         model(
@@ -19,6 +20,7 @@ def warmup(model, tokenizer):
                 return_tensors="pt",
             ).to(model.device)
         )
+
 
 def run(
     verifier_name: str,
@@ -42,8 +44,8 @@ def run(
         existing_data = None
 
     with open(data_path, "a") as json_file:
-        verifier = get_model(verifier_name, False).to(device)  # type: ignore
-        drafter = get_model(drafter_name, False).to(device)  # type: ignore
+        verifier = get_model(verifier_name, False, device_map=device)
+        drafter = get_model(drafter_name, False, device_map=device)
         warmup(verifier, tokenizer)
         warmup(drafter, tokenizer)
         prev_len_use_rope = False
@@ -53,14 +55,14 @@ def run(
                 del verifier
                 gc.collect()
                 torch.cuda.empty_cache()
-                verifier = get_model(verifier_name, curr_len_use_rope).to(device)  # type: ignore
+                verifier = get_model(verifier_name, curr_len_use_rope, device_map=device)
 
                 # only use rope for transformers; recurrentgemma and mamba don't need it
-                if drafter_type == 'transformer':
+                if drafter_type == "transformer":
                     del drafter
                     gc.collect()
                     torch.cuda.empty_cache()
-                    drafter = get_model(drafter_name, curr_len_use_rope).to(device)  # type: ignore
+                    drafter = get_model(drafter_name, curr_len_use_rope, device_map=device)
                 warmup(drafter, tokenizer)
                 warmup(verifier, tokenizer)
 
