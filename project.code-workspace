@@ -7,6 +7,9 @@
 		{
 			"name": "doc",
 			"path": "doc"
+		},
+		{
+			"path": "stats"
 		}
 	],
 	"settings": {
