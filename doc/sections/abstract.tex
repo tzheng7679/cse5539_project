@@ -4,4 +4,6 @@
   On SPEED-Bench, RecurrentGemma matches a transformer drafter's quality for Gemma-1, avoiding the acceptance-rate drop seen with a Mamba drafter on Pythia, though cross-generation drafting for Gemma-2 degrades quality due to verifier-drafter misalignment. On throughput, however, RecurrentGemma slows down decoding relative to Transformer drafters across most lengths---a pattern also observed for the Mamba baseline---which I attribute to unoptimized HuggingFace \texttt{transformers} execution and manual recurrent-state copying.
 
   Overall, hybrid models show promise for preserving Transformer-level drafting quality. However, realizing their theoretical throughput advantage requires inference-engine support for recurrent caching, alongside future evaluation of larger verifier models and non-linear and non-greedy SD methods.
+  
+  Code is available at \url{https://github.com/tzheng7679/cse5539_project}.
 \end{abstract}
