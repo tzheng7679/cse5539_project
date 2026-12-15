@@ -1,0 +1,19 @@
+\begin{table*}[t]
+    \centering
+    \begin{tabular}{l rr rr rr}
+        \toprule
+        \textbf{Verifier} & \multicolumn{2}{c}{\texttt{gemma-7b-it}}            & \multicolumn{2}{c}{\texttt{gemma-2-9b-it}} & \multicolumn{2}{c}{\texttt{pythia-6.9b-it}}                                                                 \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        \textbf{Drafter}  & \texttt{gemma}                                & \texttt{rec-gemma}                          & \texttt{gemma-2}                      & \texttt{rec-gemma} & \texttt{pythia} & \texttt{mamba} \\
+        \midrule
+        \textbf{ISL}      & \multicolumn{6}{c}{\textit{Peak Memory Usage (GB)}}                                                                                                                                                            \\
+        \midrule
+        1k                & 21.788                                              & 22.203                                     & 24.802                                      & 24.395            & 14.750              & 14.052              \\
+        2k                & 22.463                                              & 22.794                                     & 24.802                                      & 24.397            & 14.773              & 14.219              \\
+        8k                & 24.365                                              & 24.670                                     & 26.738                                      & 26.176            & 18.396              & 17.719              \\
+        16k               & 28.022                                              & 28.248                                     & 31.414                                      & 30.104            & 18.396              & 18.274              \\
+        \bottomrule
+    \end{tabular}
+    \caption{Peak GPU memory consumption (in GB) across input sequence lengths (ISL) for different verifier-drafter pairs. Note that \texttt{pythia-6.9b-it} is the same as \texttt{open-instruct-pythia-6.9b-tulu}, but the name is truncated here to make the table align nicely.}
+    \label{tab:peak_memory}
+\end{table*}

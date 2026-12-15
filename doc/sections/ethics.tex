@@ -1,0 +1,20 @@
+\section{Ethical Concerns}
+
+Speculative decoding can yield uneven speed-ups across tasks \citep{sandlerDisparateImpactsSpeculative2025}, creating disparate latency benefits across domains. Like much of the SD literature, this study evaluates English-centric benchmarks, leaving inference speed-ups concentrated on English and other high-resource languages \citep{paudelSpeculativeDecodingCurse2026}.
+
+Additionally, hybrid architectures remain far less widely adopted than Transformers, restricting current applicability to a handful of mostly small open models such as RecurrentGemma and favoring organizations with the compute scale to pretrain aligned hybrid models.
+
+\section{AI Usage Statement}
+
+AI was used in the following ways:
+
+\begin{itemize}
+    \item To help conduct literature reviews and read through papers; I used AI to look up relevant papers and to pull out the stuff that dealt with my research (i.e., to find the details that were most relevant to my project)
+    \item To help create my speculative decoding loop. I created the initial loop myself, but then used AI to diagnose and fix bugs as I tested my loop out.
+    \item I also used AI to decide on some specific implementation details (like when to use RoPE for, and to check what models would work out the best for testing a hybrid for speculative decoding)
+    \item To help create my cache implementation for RecurrentGemma. I had it look up what recurrent stuff was in RecurrentGemma and how I would save them in a cache, then I implemented the \texttt{crop} method and organized the cache classes myself.
+    \item To format the results tables (i.e., make the headers look nice, format the percents as being in the same cell as the corresponding numbers and to colorize them)
+    \item To clean up my Speculative Decoding Background section. I initially wrote it myself, then had AI clean up my notation and make sure that everything was written succinctly.
+    \item To overall check how to format my \LaTeX in accordance with conference guidelines. I've been using \LaTeX for a while now, but I still think that \LaTeX can go suck it.
+    \item To proofread my paper. I wrote the initial draft of content for the most part, then had AI condense and make it read nicer (you can see what my initial draft looked like by reading this AI usage statement; not so easy to follow, is it?)
+\end{itemize}

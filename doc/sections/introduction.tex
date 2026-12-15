@@ -1,0 +1,14 @@
+\section{Introduction}
+
+Large Transformers experience inference latency to a high memory footprint, particularly from transferring cached key and queries from HBM.
+Speculative decoding (SD) can amortize decoding from large verifier models across multiple drafting steps by using a smaller drafter model to, reducing the number of forward passes through the verifier model \citep{leviathanFastInferenceTransformers2023,chenAcceleratingLargeLanguage2023}.
+The speedups from SD, however, are subject to the quality of tokens produced by the drafter: poor quality drafting can results in negligible gains or even slowdowns \citep{yangLongSpecLongContextLossless2026}.
+
+Further speed-ups have been achieved by using a Mamba model as a drafter \citep{choiMambaDraftersSpeculative2025}.
+Mamba --- and SSMs in general --- avoids the memory bottleneck in attention by using constant-memory state, instead of the global, dense attention found in transformers.
+Yet it remains untested whether Mamba's speed-ups hold beyond 8K-token inputs, and purely recurrent SSMs struggle with long-context recall because they cannot directly attend to past tokens \citep{ben-kishDeciMambaExploringLength2025,lieberJambaHybridTransformerMamba2024}.
+
+Hybrid models, like SSM models, address the memory bottleneck by using a state. Some memory-intensive attention layers (linear memory with sequence length) are replaced with recurrent layers (constant memory with sequence length).
+Hybrid models also address the long context performance degradation of purely-recurrent SSMs, since they interleave recurrent layers with occasional attention layers for long-range recall \citep{botevRecurrentGemmaMovingTransformers2024,lieberJambaHybridTransformerMamba2024}. Despite their potential, using a \textit{hybrid model as a drafter} for a Transformer verifier has not yet been studied.
+
+As such, this work tests the viability of hybrid models as drafters, measured by token throughput and acceptance length/rate across task lengths, and whether hybrids significantly improve over Transformer and SSM drafters in throughput and drafting accuracy across input sequence lengths (ISLs) and domains.

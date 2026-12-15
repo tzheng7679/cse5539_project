@@ -1,0 +1,5 @@
+\section{Hybrid Models for Speculative Decoding}
+
+I evaluate a hybrid drafter paired with a Transformer verifier using the linear SD framework from \cref{sec:specdec_background}, differing only in how the drafter's recurrent state is cached.
+
+I use the HuggingFace \texttt{transformers} implementation of RecurrentGemma, whose default \texttt{DynamicCache} caches only attention layers and omits recurrent states. I therefore implement a custom static cache for the recurrent states alongside \texttt{DynamicCache}. Because each round drafts a fixed $\gamma = 5$ tokens, the cache allocates slots for $\gamma - 1$ steps (one fewer since the $\gamma$-th token is not fed back to the drafter), avoiding dynamic VRAM allocation during generation. Upon token rejection, attention states are rolled back with \texttt{DynamicCache.crop}, and a matching \texttt{crop} method on my recurrent cache restores the recurrent layers' tensors from the corresponding cached step.

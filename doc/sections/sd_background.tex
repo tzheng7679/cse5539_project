@@ -1,0 +1,68 @@
+\section{Speculative Decoding Background}
+\label{sec:specdec_background}
+
+In standard autoregressive greedy decoding, a model $M_V$ generates a sequence conditioned on a prefix $x_{1:n} = (x_1, x_2, \dots, x_n)$ by iteratively emitting the most probable next token:
+\begin{equation*}
+  x_{n+1} = \operatorname*{argmax}_{w \in \mathcal{V}} P_{M_V}(w \mid x_{1:n})
+\end{equation*}
+Because generating each token requires an independent forward pass, this regime is memory-bandwidth bound at small batch sizes due to the repetitive loading of large model weights and Key-Value (KV) caches.
+
+\subsection{Chain Speculative Decoding with Greedy Verification}
+
+Under linear (chain) speculative decoding (SD), $M_V$ is the verifier model, and is paired with a smaller, faster drafter model $M_D$; in this work, I assume both models share vocabulary $\mathcal{V}$ --- which is typical but not always true.
+
+Generation proceeds through a draft, verify, and match phase:
+
+\paragraph{Draft Phase:} Given prefix $x_{1:n}$ and draft length $\gamma$, $M_D$ autoregressively proposes $\gamma$ drafter tokens using greedy sampling \citep{leviathanFastInferenceTransformers2023,chenAcceleratingLargeLanguage2023}:
+\begin{equation*}
+  \begin{gathered}
+    d_{n+i} = \operatorname*{argmax}_{w \in \mathcal{V}} M_D(w \mid x_{1:n}, d_{n+1:n+i-1}) \\
+    \text{for } i \in \{1, 2, \dots, \gamma\}
+  \end{gathered}
+\end{equation*}
+
+\paragraph{Verify Phase:} The verifier $M_V$ evaluates the concatenated sequence $(x_{1:n}, d_{n+1:n+\gamma})$ in a single parallel forward pass, producing target tokens:
+\begin{equation*}
+  \begin{gathered}
+    \hat{x}_{n+i} = \operatorname*{argmax}_{w \in \mathcal{V}} M_V(w \mid x_{1:n}, d_{n+1:n+i-1}) \\
+    \text{for } i \in \{1, 2, \dots, \gamma + 1\}
+  \end{gathered}
+\end{equation*}
+
+\paragraph{Matching:}
+Under greedy decoding, verification compares drafter tokens $d_{n+1:n+\gamma}$ to verifier tokens $\hat{x}_{n+1:n+\gamma}$. The number of accepted draft tokens $b$ is:
+\begin{equation*}
+  b = \left(\operatorname*{argmin}_{i \in \{1, \dots, \gamma\}} [d_{n+i} \neq \hat{x}_{n+i}]\right) - 1 \\
+\end{equation*}
+If there exists a token $d_{n+i} \neq \hat x_{n+i}$. Otherwise,
+\begin{equation*}
+  b = \gamma
+\end{equation*}
+The resulting prefix emitted after verification is:
+\begin{equation*}
+  x = (x_{1:n}, \, d_{n+1:n+b}, \, \hat{x}_{n+b+1})
+\end{equation*}
+where $\hat{x}_{n+b+1}$ serves as a correction token if $b < \gamma$, or a bonus token evaluated at zero additional forward-pass cost if $b = \gamma$.
+
+\subsection{Latency and Memory-Bandwidth Advantages}
+Speculative decoding accelerates inference by amortizing the memory-bandwidth overhead of $M_V$. Because unbatched autoregressive Transformer generation at batch size 1 is memory-bound rather than compute-bound, a parallel forward pass of length $\gamma + 1$ on $M_V$ incurs roughly the same memory traffic and latency as generating a single token \citep{leviathanFastInferenceTransformers2023,chenAcceleratingLargeLanguage2023}.
+
+Because $M_D$ is substantially smaller than $M_V$, fetching its weights and KV or recurrent states during candidate rollout is much faster. Whenever enough drafted tokens are accepted, each round yields $b + 1 > 1$ tokens from a single verifier pass, yielding a net speed-up with output identical to vanilla greedy decoding.
+
+\subsection{Metrics}
+
+\subsubsection{Drafting Quality Metrics}
+
+\paragraph{Acceptance Length ($\tau$)} The mean number of tokens added per verifier pass: $\tau = b + 1$.
+
+\paragraph{Acceptance Rate ($\alpha$)} The proportion of drafted tokens accepted: $\alpha = b / \gamma$. Under fixed-length drafting, $\tau$ is equivalently defined as $\tau = \alpha\gamma + 1$.
+
+\subsubsection{Performance Metrics}
+
+\paragraph{Throughput} The number of tokens generated per second, including prefill time to reflect end-to-end generation latency (note that this differs from my earlier submissions, where I said that I did not include preifll time).
+
+\subsection{Drafter Architecture Trade-offs}
+
+Standard Transformer drafters store a KV cache that grows linearly with sequence length; on long inputs, fetching this cache can erase SD speed-ups and even make SD slower than standalone verification, as \citet{choiMambaDraftersSpeculative2025} observed for a Mistral drafter on LongBench \citep{baiLongBenchBilingualMultitask2024}. Conversely, recurrent SSMs like Mamba maintain constant per-step decoding time regardless of ISL, but their inability to directly attend to past tokens can degrade drafting quality, resulting in degraded throughput \citep{ben-kishDeciMambaExploringLength2025}. 
+
+These tradeoffs motivate using hybrid architectures, which are a middle ground pairing mostly recurrent layers for speed with sparse attention layers to preserve long-sequence drafting accuracy.

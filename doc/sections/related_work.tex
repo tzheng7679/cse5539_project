@@ -1,0 +1,7 @@
+\section{Related Work}
+
+\paragraph{Mamba as a Speculative Drafter}
+\citet{choiMambaDraftersSpeculative2025} introduced Mamba (130M parameters) as an SD drafter, reducing memory usage while achieving average acceptance lengths comparable to a much larger Transformer drafter (410M) and exceeding those of similarly sized Transformers.
+
+\paragraph{Efficient Speculative Decoding}
+Alternative approaches such as Medusa \citep{caiMedusaSimpleLLM2024} and EAGLE \citep{liEAGLESpeculativeSampling2025} attach lightweight drafting heads directly to the verifier. While performant, these heads are model-specific and require additional training, unlike standalone pretrained drafters.

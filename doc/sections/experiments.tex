@@ -1,0 +1,46 @@
+\section{Experiments}
+
+\paragraph{RecurrentGemma + Gemma-1} Pairs hybrid \texttt{recurrentgemma-2b-it} as a drafter with the same-family \texttt{gemma-7b-it} verifier \citep{botevRecurrentGemmaMovingTransformers2024}.
+
+\paragraph{RecurrentGemma + Gemma-2} Pairs \texttt{recurrentgemma-2b-it} with the next-generation \texttt{gemma-2-9b-it} verifier.
+
+These Gemma configurations share vocabularies and pretraining recipes, with \texttt{recurrentgemma-2b-it} drafting for \texttt{gemma-7b-it} the in-family test case, whereas Gemma-2 serves as a cross-generation comparison. Other hybrid models either lack an aligned Transformer verifier or, like Jamba \citep{lieberJambaHybridTransformerMamba2024}, do not share a tokenizer, which would require fine-tuning or cross-tokenizer SD beyond the scope of this work.
+
+\subsection{Baselines}
+
+\paragraph{Gemma-1 Baseline} \texttt{gemma-2b-it} drafting for \texttt{gemma-7b-it}.
+
+\paragraph{Gemma-2 Baseline} \texttt{gemma-2-2b-it} drafting for \texttt{gemma-2-9b-it}.
+
+These two transformer baselines represent the typical SD setup with a draft model. In terms of SD metrics, these serve as an upper bound on drafting quality (i.e., acceptance length $\tau$ and rate $\alpha$). For the RecurrentGemma drafter to work, it should have quality close to these transformer drafters. If a significant degradation in quality occurs, then it can slow down significantly and end up slower than the transformer drafter. 
+
+\paragraph{Mamba + Pythia} \texttt{mamba-130m} and \texttt{pythia-410m} drafting for \texttt{open-instruct-pythia-6.9b-tulu}, mirroring \citet{choiMambaDraftersSpeculative2025} but instead uses greedy fixed-length linear SD ($\gamma = 5$), rather than tree-based speculation. This comparison benchmarks purely recurrent drafting against a transformer baseline.
+
+This setup represents the upper bound on token generation speed for the drafter (i.e., how fast the drafter can generate tokens regardless of quality). Though I don't measure the speed at which drafter tokens are generated, I do measure throughput, which is impacted by this speed.
+
+\subsection{Model Considerations}
+
+\subsection{Nuances of Models Used}
+
+Unlike standard full-attention Transformers, Gemma-2 alternates between global attention and 4K sliding-window attention layers (half of its 8K context window). Nevertheless, Gemma-2 remains a representative modern Transformer baseline: it maintains full attention within 4K tokens and uses no recurrent state, unlike Gemma-1's older pure-global architecture.
+
+In the Pythia configurations, both \texttt{pythia-410m} and \texttt{mamba-130m} are base (non-instruction-tuned) models drafting for an instruction-tuned verifier. While this introduces a slight alignment mismatch, \citet{choiMambaDraftersSpeculative2025} observed minimal quality degradation under this pairing, and both drafters share the same base-to-instruct gap.
+
+\subsection{Datasets}
+
+I benchmark my setups with SPEED-Bench \citep{abramovichSPEEDBenchUnifiedDiverse2026}: a unified benchmark combining speculative decoding datasets such as SpecBench \citep{xiaUnlockingEfficiencyLarge2024}, MT-Bench \citep{baiMTBench101FineGrainedBenchmark2024}, and MMLU-Pro \citep{wangMMLUproMoreRobust2024}.
+All configurations are evaluated on SPEED-Bench \citep{abramovichSPEEDBenchUnifiedDiverse2026}, which unifies speculative decoding benchmarks including SpecBench \citep{xiaUnlockingEfficiencyLarge2024}, MT-Bench \citep{baiMTBench101FineGrainedBenchmark2024}, and MMLU-Pro \citep{wangMMLUproMoreRobust2024}.
+
+SPEED-Bench contains both a qualitative and throughput split.
+
+The qualitative split is designed to measure drafting quality, with input length generally being around 500-1000 tokens. The split ranges across 11 subjects and has multiturn inputs and difficulty levels.
+
+The throughput split spans varying ISLs; I evaluate on the 1K, 2K, 8K, and 16K subsplits, applying linear RoPE scaling when the ISL exceeds a model's native context limit (16K for Gemma-1/Gemma-2; 8K and 16K for Pythia). When the ISL matches a model's native limit (e.g., 8K for Gemma), prompts are truncated by 128 tokens to reserve generation headroom; this minimally affects prompt semantics, as long SPEED-Bench inputs typically end with a repeated suffix (e.g., "Answer now") that for well more than 128 tokens.
+
+Following \citet{choiMambaDraftersSpeculative2025}, I report average acceptance length $\tau$ and acceptance rate $\alpha$ on the qualitative split, and token throughput (tokens/s) and peak GPU memory (GB) on the throughput split. Task accuracy is excluded from the metrics because greedy SD is lossless relative to autoregressive generation from the verifier model.
+
+\subsection{Computational Details}
+
+These setups were each tested on the Ohio Supercomputer Center Ascend Cluster, using a single Nvidia A100 40GB GPU.
+
+All models are run using the \texttt{transformers'} library, with no serving engine used for the baselines from \citet{choiMambaDraftersSpeculative2025}. The paper does not have any publicly available code and does not use a serving engine --- using only custom implementations. This means that my Mamba drafter implementation is not fully representative of the version shown to result in speedups, though I am still able to compare it to using RecurrentGemma since they both use their \texttt{transformers'} implementation.

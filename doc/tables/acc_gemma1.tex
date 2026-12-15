@@ -1,0 +1,28 @@
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l cc cc@{}}
+    \toprule
+    \textbf{Drafter}  & \multicolumn{2}{c}{\texttt{gemma-2b-it}} & \multicolumn{2}{c}{\texttt{recurrentgemma-2b-it}}                                                    \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    \textbf{Category} & \textbf{Acc. Rate}                       & \textbf{Acc. Len.}                                & \textbf{Acc. Rate}          & \textbf{Acc. Len.} \\
+    \midrule
+    Coding            & 0.636                                    & 4.140                                             & \makecell[r]{\textbf{0.650}                      \\ \scriptsize\textcolor{ForestGreen}{(+2.33\%)}} & \makecell[r]{\textbf{4.223} \\ \scriptsize\textcolor{ForestGreen}{(+2.00\%)}} \\
+    Humanities        & \textbf{0.467}                           & \textbf{3.285}                                    & \makecell[r]{0.464                               \\ \scriptsize\textcolor{red}{(-0.58\%)}} & \makecell[r]{3.279 \\ \scriptsize\textcolor{red}{(-0.17\%)}} \\
+    Math              & 0.518                                    & 3.550                                             & \makecell[r]{\textbf{0.537}                      \\ \scriptsize\textcolor{ForestGreen}{(+3.60\%)}} & \makecell[r]{\textbf{3.643} \\ \scriptsize\textcolor{ForestGreen}{(+2.63\%)}} \\
+    Multilingual      & 0.457                                    & 3.233                                             & \makecell[r]{\textbf{0.466}                      \\ \scriptsize\textcolor{ForestGreen}{(+2.14\%)}} & \makecell[r]{\textbf{3.285} \\ \scriptsize\textcolor{ForestGreen}{(+1.60\%)}} \\
+    QA                & 0.386                                    & 2.856                                             & \makecell[r]{\textbf{0.408}                      \\ \scriptsize\textcolor{ForestGreen}{(+5.78\%)}} & \makecell[r]{\textbf{2.974} \\ \scriptsize\textcolor{ForestGreen}{(+4.14\%)}} \\
+    RAG               & 0.605                                    & 3.830                                             & \makecell[r]{\textbf{0.615}                      \\ \scriptsize\textcolor{ForestGreen}{(+1.66\%)}} & \makecell[r]{\textbf{3.898} \\ \scriptsize\textcolor{ForestGreen}{(+1.76\%)}} \\
+    Reasoning         & 0.544                                    & 3.634                                             & \makecell[r]{\textbf{0.567}                      \\ \scriptsize\textcolor{ForestGreen}{(+4.30\%)}} & \makecell[r]{\textbf{3.761} \\ \scriptsize\textcolor{ForestGreen}{(+3.50\%)}} \\
+    Roleplay          & \textbf{0.356}                           & \textbf{2.742}                                    & \makecell[r]{0.346                               \\ \scriptsize\textcolor{red}{(-2.63\%)}} & \makecell[r]{2.692 \\ \scriptsize\textcolor{red}{(-1.82\%)}} \\
+    STEM              & \textbf{0.479}                           & 3.356                                             & \makecell[r]{0.477                               \\ \scriptsize\textcolor{red}{(-0.26\%)}} & \makecell[r]{\textbf{3.361} \\ \scriptsize\textcolor{ForestGreen}{(+0.15\%)}} \\
+    Summarization     & \textbf{0.520}                           & \textbf{3.528}                                    & \makecell[r]{0.512                               \\ \scriptsize\textcolor{red}{(-1.51\%)}} & \makecell[r]{3.495 \\ \scriptsize\textcolor{red}{(-0.95\%)}} \\
+    Writing           & 0.392                                    & 2.948                                             & \makecell[r]{\textbf{0.400}                      \\ \scriptsize\textcolor{ForestGreen}{(+1.98\%)}} & \makecell[r]{\textbf{2.988} \\ \scriptsize\textcolor{ForestGreen}{(+1.38\%)}} \\
+    \midrule
+    \textbf{Overall}  & 0.476                                    & 3.336                                             & \makecell[r]{\textbf{0.483}                      \\ \scriptsize\textcolor{ForestGreen}{(+1.57\%)}} & \makecell[r]{\textbf{3.378} \\ \scriptsize\textcolor{ForestGreen}{(+1.25\%)}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Acceptance rate and acceptance length across SPEED-Bench categories using \texttt{\textbf{gemma-7b-it}} as verifier. Percentages indicate relative change from \texttt{\textbf{gemma-2b-it}} to \texttt{\textbf{recurrentgemma-2b-it}} drafter. Higher values per category are in \textbf{bold}.}
+  \label{tab:acc_gemma1}
+\end{table}

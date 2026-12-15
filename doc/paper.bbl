@@ -6,10 +6,15 @@ Talor Abramovich, Maor Ashkenazi, Izzy Putterman, Benjamin Chislett, Tiyasa Mitr
 \newblock \href {https://doi.org/10.48550/arXiv.2604.09557} {{{SPEED-Bench}}: {{A Unified}} and {{Diverse Benchmark}} for {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2604.09557.
 
-\bibitem[{Bai et~al.(2024)Bai, Liu, Bu, He, Liu, Zhou, Lin, Su, Ge, Zheng, and Ouyang}]{baiMTBench101FineGrainedBenchmark2024}
-Ge~Bai, Jie Liu, Xingyuan Bu, Yancheng He, Jiaheng Liu, Zhanhui Zhou, Zhuoran Lin, Wenbo Su, Tiezheng Ge, Bo~Zheng, and Wanli Ouyang. 2024.
+\bibitem[{Bai et~al.(2024{\natexlab{a}})Bai, Liu, Bu, He, Liu, Zhou, Lin, Su, Ge, Zheng, and Ouyang}]{baiMTBench101FineGrainedBenchmark2024}
+Ge~Bai, Jie Liu, Xingyuan Bu, Yancheng He, Jiaheng Liu, Zhanhui Zhou, Zhuoran Lin, Wenbo Su, Tiezheng Ge, Bo~Zheng, and Wanli Ouyang. 2024{\natexlab{a}}.
 \newblock \href {https://doi.org/10.18653/v1/2024.acl-long.401} {{{MT}}-bench-101: A fine-grained benchmark for evaluating large language models in multi-turn dialogues}.
 \newblock In \emph{Proceedings of the 62nd {{Annual Meeting}} of the {{Association}} for {{Computational Linguistics}} ({{Volume}} 1: {{Long Papers}})}, pages 7421--7454.
+
+\bibitem[{Bai et~al.(2024{\natexlab{b}})Bai, Lv, Zhang, Lyu, Tang, Huang, Du, Liu, Zeng, Hou, Dong, Tang, and Li}]{baiLongBenchBilingualMultitask2024}
+Yushi Bai, Xin Lv, Jiajie Zhang, Hongchang Lyu, Jiankai Tang, Zhidian Huang, Zhengxiao Du, Xiao Liu, Aohan Zeng, Lei Hou, Yuxiao Dong, Jie Tang, and Juanzi Li. 2024{\natexlab{b}}.
+\newblock \href {https://doi.org/10.48550/arXiv.2308.14508} {{{LongBench}}: {{A Bilingual}}, {{Multitask Benchmark}} for {{Long Context Understanding}}}.
+\newblock \emph{Preprint}, arXiv:2308.14508.
 
 \bibitem[{{Ben-Kish} et~al.(2025){Ben-Kish}, Zimerman, {Abu-Hussein}, Cohen, Globerson, Wolf, and Giryes}]{ben-kishDeciMambaExploringLength2025}
 Assaf {Ben-Kish}, Itamar Zimerman, Shady {Abu-Hussein}, Nadav Cohen, Amir Globerson, Lior Wolf, and Raja Giryes. 2025.
@@ -35,11 +40,6 @@ Charlie Chen, Sebastian Borgeaud, Geoffrey Irving, Jean-Baptiste Lespiau, Lauren
 Daewon Choi, Seunghyuk Oh, Saket Dingliwal, Jihoon Tack, Kyuyoung Kim, Woomin Song, Seojin Kim, Insu Han, Jinwoo Shin, Aram Galstyan, Shubham Katiyar, and Sravan~Babu Bodapati. 2025.
 \newblock \href {https://doi.org/10.48550/arXiv.2506.01206} {Mamba {{Drafters}} for {{Speculative Decoding}}}.
 \newblock \emph{Preprint}, arXiv:2506.01206.
-
-\bibitem[{Holsman et~al.(2025)Holsman, Huang, and Dhingra}]{holsmanFuzzySpeculativeDecoding2025}
-Maximilian Holsman, Yukun Huang, and Bhuwan Dhingra. 2025.
-\newblock \href {https://doi.org/10.48550/arXiv.2502.20704} {Fuzzy {{Speculative Decoding}} for a {{Tunable Accuracy-Runtime Tradeoff}}}.
-\newblock \emph{Preprint}, arXiv:2502.20704.
 
 \bibitem[{Leviathan et~al.(2023)Leviathan, Kalman, and Matias}]{leviathanFastInferenceTransformers2023}
 Yaniv Leviathan, Matan Kalman, and Yossi Matias. 2023.

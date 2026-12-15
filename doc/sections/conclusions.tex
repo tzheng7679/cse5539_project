@@ -1,0 +1,9 @@
+\section{Conclusions}
+
+This work investigated a hybrid language model as a speculative drafter for transformer verifiers, comparing RecurrentGemma against transformer and Mamba SSM baselines on SPEED-Bench.
+
+The qualitative experiments show that hybrid drafters can eliminate the drafting-quality penalty of purely recurrent SSMs. Whereas the SSM Mamba drafter lagged the transformer Pythia drafter in acceptance length and rate, hybrid RecurrentGemma matches transformer Gemma-1 on the in-family Gemma-1 verifier, demonstrating that keeping a small fraction of attention layers preserves drafting accuracy. At the same time, the sharp quality drop for RecurrentGemma when drafting on Gemma-2 confirms that hybrid drafters  depend on training alignment with the verifier model, like with other drafter models.
+
+On throughput, neither RecurrentGemma nor the Mamba baseline outperformed transformer drafters in my evaluation. Because even Mamba experienced substantial 1K--2K slowdowns relative to \texttt{pythia-410m}---contrary to the speed-ups reported with custom kernels by \citet{choiMambaDraftersSpeculative2025}---these deficits likely reflect unoptimized \texttt{transformers} implementations and manual recurrent-state caching rather than an inherent bottleneck of hybrid architectures. This is a shortcoming of my work, and also reiterates the need for a model to be well-implemented, with optimizations for production-grade serving.
+
+Taken together, hybrid models are promising low-loss drafters that combine transformer-grade acceptance with fast recurrence. Future work should benchmark hybrid drafters inside inference engines with native recurrent-state rollback and optimized hybrid implementations; test newer and larger hybrid models; and extend evaluation to non-greedy sampling and tree-based SD.

@@ -1,0 +1,28 @@
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l cc cc@{}}
+    \toprule
+    \textbf{Drafter}  & \multicolumn{2}{c}{\texttt{gemma-2-2b-it}} & \multicolumn{2}{c}{\texttt{recurrentgemma-2b-it}}                                           \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    \textbf{Category} & \textbf{Acc. Rate}                         & \textbf{Acc. Len.}                                & \textbf{Acc. Rate} & \textbf{Acc. Len.} \\
+    \midrule
+    Coding            & \textbf{0.774}                             & \textbf{4.858}                                    & \makecell[r]{0.609                      \\ \scriptsize\textcolor{red}{(-21.29\%)}} & \makecell[r]{4.041 \\ \scriptsize\textcolor{red}{(-16.82\%)}} \\
+    Humanities        & \textbf{0.501}                             & \textbf{3.473}                                    & \makecell[r]{0.341                      \\ \scriptsize\textcolor{red}{(-31.90\%)}} & \makecell[r]{2.696 \\ \scriptsize\textcolor{red}{(-22.37\%)}} \\
+    Math              & \textbf{0.551}                             & \textbf{3.731}                                    & \makecell[r]{0.370                      \\ \scriptsize\textcolor{red}{(-32.87\%)}} & \makecell[r]{2.841 \\ \scriptsize\textcolor{red}{(-23.85\%)}} \\
+    Multilingual      & \textbf{0.670}                             & \textbf{4.317}                                    & \makecell[r]{0.524                      \\ \scriptsize\textcolor{red}{(-21.71\%)}} & \makecell[r]{3.611 \\ \scriptsize\textcolor{red}{(-16.36\%)}} \\
+    QA                & \textbf{0.504}                             & \textbf{3.443}                                    & \makecell[r]{0.323                      \\ \scriptsize\textcolor{red}{(-35.86\%)}} & \makecell[r]{2.593 \\ \scriptsize\textcolor{red}{(-24.69\%)}} \\
+    RAG               & \textbf{0.594}                             & \textbf{3.857}                                    & \makecell[r]{0.391                      \\ \scriptsize\textcolor{red}{(-34.29\%)}} & \makecell[r]{2.920 \\ \scriptsize\textcolor{red}{(-24.30\%)}} \\
+    Reasoning         & \textbf{0.560}                             & \textbf{3.741}                                    & \makecell[r]{0.373                      \\ \scriptsize\textcolor{red}{(-33.33\%)}} & \makecell[r]{2.850 \\ \scriptsize\textcolor{red}{(-23.83\%)}} \\
+    Roleplay          & \textbf{0.405}                             & \textbf{2.951}                                    & \makecell[r]{0.255                      \\ \scriptsize\textcolor{red}{(-37.05\%)}} & \makecell[r]{2.255 \\ \scriptsize\textcolor{red}{(-23.59\%)}} \\
+    STEM              & \textbf{0.514}                             & \textbf{3.553}                                    & \makecell[r]{0.363                      \\ \scriptsize\textcolor{red}{(-29.44\%)}} & \makecell[r]{2.807 \\ \scriptsize\textcolor{red}{(-21.00\%)}} \\
+    Summarization     & \textbf{0.521}                             & \textbf{3.530}                                    & \makecell[r]{0.357                      \\ \scriptsize\textcolor{red}{(-31.52\%)}} & \makecell[r]{2.766 \\ \scriptsize\textcolor{red}{(-21.65\%)}} \\
+    Writing           & \textbf{0.534}                             & \textbf{3.662}                                    & \makecell[r]{0.382                      \\ \scriptsize\textcolor{red}{(-28.39\%)}} & \makecell[r]{2.908 \\ \scriptsize\textcolor{red}{(-20.59\%)}} \\
+    \midrule
+    \textbf{Overall}  & \textbf{0.566}                             & \textbf{3.794}                                    & \makecell[r]{0.399                      \\ \scriptsize\textcolor{red}{(-29.42\%)}} & \makecell[r]{2.986 \\ \scriptsize\textcolor{red}{(-21.30\%)}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Acceptance rate and acceptance length across SPEED-Bench categories using \texttt{\textbf{gemma-2-9b-it}} as verifier. Percentages indicate relative change from \texttt{\textbf{gemma-2-2b-it}} to \texttt{\textbf{recurrentgemma-2b-it}} drafter. Higher values per category are in \textbf{bold}.}
+  \label{tab:acc_gemma2}
+\end{table}

@@ -1,0 +1,14 @@
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{1.5pt}
+    \begin{tabular}{crrrr}
+        \toprule
+        \textbf{ISL}                   & 1K    & 2K   & 8K  & 16K \\
+        \midrule
+        \textbf{Mean Tokens Generated} & 255.3 & 64.0 & 2.0 & 2.2 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Mean tokens generated when using the Pythia verifier across sequence lengths. The number of generated tokens significantly decreases for long ISLs, resulting in a throughput dropoff}
+    \label{tab:py_long}
+\end{table}

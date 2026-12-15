@@ -1,0 +1,21 @@
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l rrr rrr rrr@{}}
+    \toprule
+    \textbf{Verifier} & \multicolumn{3}{c}{\texttt{gemma-7b-it}} & \multicolumn{3}{c}{\texttt{gemma-2-9b-it}} & \multicolumn{3}{c}{\texttt{open-instruct-pythia-6.9b-tulu}}                                                                                                                                        \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+    \textbf{Drafter}  & \texttt{gemma}                           & \texttt{rec-gemma}                         & \textbf{Speedup}                                            & \texttt{gemma-2} & \texttt{rec-gemma}                       & \textbf{Speedup} & \texttt{pythia} & \texttt{mamba} & \textbf{Speedup} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){5-6} \cmidrule(lr){8-9}
+    \textbf{ISL}      & \multicolumn{2}{c}{Throughput (token/s)} & ($\times$)                                 & \multicolumn{2}{c}{Throughput (token/s)}                    & ($\times$)       & \multicolumn{2}{c}{Throughput (token/s)} & ($\times$)                                                             \\
+    \midrule
+    1K                & \textbf{32.120}                          & 19.217                                     & 0.598$\times$                                               & 17.660           & \textbf{17.766}                          & 1.006$\times$    & \textbf{43.736} & 28.542         & 0.653$\times$    \\
+    2K                & \textbf{29.676}                          & 16.920                                     & 0.570$\times$                                               & \textbf{18.247}  & 16.838                                   & 0.923$\times$    & \textbf{28.931} & 18.284         & 0.632$\times$    \\
+    8K                & \textbf{7.839}                           & 6.063                                      & 0.773$\times$                                               & \textbf{10.779}  & 5.582                                    & 0.518$\times$    & \textbf{1.354}  & 1.329          & 0.982$\times$    \\
+    16K               & \textbf{5.648}                           & 3.481                                      & 0.616$\times$                                               & \textbf{5.984}   & 2.975                                    & 0.497$\times$    & \textbf{1.539}  & 1.449          & 0.941$\times$    \\
+    \bottomrule
+  \end{tabular}
+  \caption{Setup-by-setup results on the SPEED-Bench throughput split. For the drafters, \texttt{gemma} is \texttt{gemma-2b-it}, \texttt{gemma-2} is \texttt{gemma-2-2b-it} , \texttt{rec-gemma} is \texttt{recurrentgemma-2b-it}, \texttt{pythia} is \texttt{pythia-410m}, and \texttt{mamba} is \texttt{mamba-130m}. \textbf{Speedup} is the speedup from using the alternative architecture as a drafter compared to using an in-family, non-recurrent model. Higher throughput per verifier at each ISL is in \textbf{bold}.}
+  \label{tab:throughput}
+\end{table*}

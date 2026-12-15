@@ -1,0 +1,57 @@
+\section{Results}
+
+\subsection{Qualitative Results}
+
+\subsubsection{Pythia Verifier}
+
+\input{tables/acc_pythia}
+
+\Cref{tab:acc_pythia} presents the drafting quality comparison on the Pythia verifier. Aside from STEM ($+12.19\%$ acceptance rate), the \texttt{mamba-130m} drafter trails \texttt{pythia-410m} across every category, dropping overall acceptance rate by $6.6$ pp ($11.42\%$ relative) and acceptance length by $8.48\%$ ($0.33$ tokens).
+
+The acceptance drop across categories varies widely from category to category; the difference between the worst change ($-19.10\%$ on Summarization) and the best change ($8.81\%$ on STEM) is by about $28$ percentage points, which is a much greater range than for the Gemma verifier configurations. This may be attributable to the model being unable to answer some questions: empirically, the Pythia model answered with "I don't know" or some similar response to more questions than the Gemma models, resulting in short responses that, while similar semantically, would differ greatly token-to-token across models.
+
+Overall, though, these results are analogous to \citep{choiMambaDraftersSpeculative2025}, which also saw small, though not huge drops in drafting quality going from a transformer to Mamba drafter. Both show that using an SSM and excluding dense attention altogether can incur a significant loss in drafting quality.
+
+\subsubsection{Gemma-1 Verifier}
+
+\input{tables/acc_gemma1}
+
+As shown in \Cref{tab:acc_gemma1}, \texttt{recurrentgemma-2b-it} matches---and slightly exceeds---the Transformer baseline (\texttt{gemma-2b-it}) on Gemma-1, improving overall acceptance rate by $1.57\%$ and acceptance length by $1.25\%$ ($3.378$ vs.\ $3.336$ tokens), with much smaller category-to-category variations.
+
+Even on these relatively short qualitative inputs, retaining sparse attention layers seems to enable the hybrid drafter to preserve transformer-level drafting quality, avoiding the drop observed with Mamba.
+
+\subsubsection{Gemma-2 Verifier}
+
+\input{tables/acc_gemma2}
+
+In contrast, drafting for the next-generation Gemma-2 verifier degrades quality substantially (\Cref{tab:acc_gemma2}), with \texttt{recurrentgemma-2b-it} dropping $29.42\%$ in relative acceptance rate ($16.7$ pp) and $21.30\%$ in acceptance length ($2.986$ vs.\ $3.794$) compared to \texttt{gemma-2-2b-it}.
+
+This gap reflects cross-generation misalignment rather than an intrinsic weakness of the hybrid drafter, as RecurrentGemma was trained alongside Gemma-1 rather than Gemma-2. As such, more weight should be placed on evaluating Gemma-1 with RecurrentGemma, though future work should test modern hybrid architectures as drafters.
+
+\subsection{Throughput Results}
+
+\input{tables/py_long}
+
+\input{tables/throughput}
+
+\subsubsection{Causes of Throughput Slowdowns}
+
+On the throughput split (\Cref{tab:throughput}), the alternative drafters generally underperform the transformer baselines. The only configurations reaching near-parity/parity with the transformer drafter were RecurrentGemma on Gemma-2 at $\leq 2\text{K}$ ISLs ($0.923\times$ to $1.006\times$, which falls within Gemma-2's 4K sliding-window span, though the connection between the two was not directly tested) and Mamba on Pythia at $\geq 8\text{K}$ ISLs ($0.941\times$--$0.982\times$).
+
+The performance for the Pythia verifier at $\geq 8\text{K}$ ISLs is an artifact of premature stopping: as \Cref{tab:py_long} shows, the Pythia verifier generates only about $2$ tokens per prompt on average at 8K-16K despite creating an 128-token generation window, causing prefill latency to dominate end-to-end throughput regardless of drafter. This collapse may stem from aggressive linear RoPE scaling ($4\times$ at 8K and $8\times$ at 16K) degrading Pythia's output behavior or triggering early end-of-sequence emission. Because \citet{choiMambaDraftersSpeculative2025} evaluated Pythia up to 8K without reporting this collapse and I did not isolate these factors empirically, the exact cause remains uncertain.
+
+For both RecurrentGemma and Mamba, slowdowns at 1K-2K ISLs primarily reflect execution overhead: HuggingFace \texttt{transformers} lacks inference-engine optimizations (e.g., fused kernels and CUDA graphs), and RecurrentGemma's custom cache must copy recurrent states on every draft step and rollback.
+
+\subsubsection{Comparing Mamba and RecurrentGemma Drafters}
+
+Relative to their respective Transformer baselines, RecurrentGemma suffers a slightly steeper slowdown on Gemma-1 at 1K-2K ISLs ($0.570\times$-$0.598\times$) than Mamba does on Pythia ($0.632\times$-$0.653\times$). At 8K-16K, RecurrentGemma's relative throughput on Gemma-1 improves modestly ($0.616\times$-$0.773\times$), whereas on Gemma-2 it drops from near-parity at 1K-2K to roughly half the Transformer's speed ($0.497\times$--$0.518\times$). Cross-family comparisons are further confounded by architectural differences such as Gemma-2's grouped-query attention (GQA) versus Gemma-1's multi-query attention (MQA).
+
+Overall, well-aligned hybrid drafters can preserve Transformer-level drafting quality, which should theoretically translate into Mamba-like speedups like in \citet{choiMambaDraftersSpeculative2025}, including on long contexts; however, realizing these gains in practice requires inference-engine optimizations on par with modern transformer serving stacks, and crucially requires a hybrid model that is trained in alignment with a verifier model.
+
+\subsection{Memory Usage}
+
+\input{tables/memory}
+
+\Cref{tab:peak_memory} reports average peak GPU memory usage across ISLs. Because Gemma and Pythia span different model sizes and architectures, memory footprints can only be compared within verifier families. RecurrentGemma uses slightly more memory than \texttt{gemma-2b-it} on Gemma-1 ($+0.23$--$0.42$ GB) and slightly less than \texttt{gemma-2-2b-it} on Gemma-2 ($-0.41$--$1.31$ GB). Similarly, Mamba reduces peak memory by $0.55$--$0.70$ GB over \texttt{pythia-410m} at 1K--8K ISLs, narrowing to $0.12$ GB at 16K.
+
+Again, the memory usage of these models is subject to the \texttt{transformers} and my implementations, as well as the type of SD. For my experiments with fixed $\gamma = 5$, fixed space can be allocated for RecurrentGemma's cache, but the space needed can change when considering dynamically setting $\gamma$ or using a tree-based proposal structure.

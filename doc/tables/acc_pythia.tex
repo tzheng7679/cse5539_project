@@ -1,0 +1,28 @@
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l cc cc@{}}
+    \toprule
+    \textbf{Drafter} & \multicolumn{2}{c}{\texttt{pythia-410m}} & \multicolumn{2}{c}{\texttt{mamba-130m}} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    \textbf{Category} & \textbf{Acc. Rate} & \textbf{Acc. Len.} & \textbf{Acc. Rate} & \textbf{Acc. Len.} \\
+    \midrule
+    Coding        & \textbf{0.682} & \textbf{4.387} & \makecell[r]{0.601 \\ \scriptsize\textcolor{red}{(-11.88\%)}} & \makecell[r]{3.984 \\ \scriptsize\textcolor{red}{(-9.19\%)}} \\
+    Humanities    & \textbf{0.633} & \textbf{4.149} & \makecell[r]{0.581 \\ \scriptsize\textcolor{red}{(-8.19\%)}} & \makecell[r]{3.891 \\ \scriptsize\textcolor{red}{(-6.21\%)}} \\
+    Math          & \textbf{0.592} & \textbf{3.940} & \makecell[r]{0.536 \\ \scriptsize\textcolor{red}{(-9.46\%)}} & \makecell[r]{3.662 \\ \scriptsize\textcolor{red}{(-7.07\%)}} \\
+    Multilingual  & \textbf{0.770} & \textbf{4.841} & \makecell[r]{0.718 \\ \scriptsize\textcolor{red}{(-6.80\%)}} & \makecell[r]{4.579 \\ \scriptsize\textcolor{red}{(-5.41\%)}} \\
+    QA            & \textbf{0.350} & \textbf{2.716} & \makecell[r]{0.329 \\ \scriptsize\textcolor{red}{(-6.21\%)}} & \makecell[r]{2.609 \\ \scriptsize\textcolor{red}{(-3.95\%)}} \\
+    RAG           & \textbf{0.609} & \textbf{4.003} & \makecell[r]{0.470 \\ \scriptsize\textcolor{red}{(-22.80\%)}} & \makecell[r]{3.317 \\ \scriptsize\textcolor{red}{(-17.14\%)}} \\
+    Reasoning     & \textbf{0.552} & \textbf{3.731} & \makecell[r]{0.442 \\ \scriptsize\textcolor{red}{(-19.84\%)}} & \makecell[r]{3.188 \\ \scriptsize\textcolor{red}{(-14.55\%)}} \\
+    Roleplay      & \textbf{0.433} & \textbf{3.143} & \makecell[r]{0.355 \\ \scriptsize\textcolor{red}{(-17.86\%)}} & \makecell[r]{2.758 \\ \scriptsize\textcolor{red}{(-12.22\%)}} \\
+    STEM          & 0.521 & 3.593 & \makecell[r]{\textbf{0.585} \\ \scriptsize\textcolor{ForestGreen}{(+12.19\%)}} & \makecell[r]{\textbf{3.910} \\ \scriptsize\textcolor{ForestGreen}{(+8.81\%)}} \\
+    Summarization & \textbf{0.536} & \textbf{3.644} & \makecell[r]{0.396 \\ \scriptsize\textcolor{red}{(-26.23\%)}} & \makecell[r]{2.948 \\ \scriptsize\textcolor{red}{(-19.10\%)}} \\
+    Writing       & \textbf{0.555} & \textbf{3.765} & \makecell[r]{0.459 \\ \scriptsize\textcolor{red}{(-17.17\%)}} & \makecell[r]{3.290 \\ \scriptsize\textcolor{red}{(-12.62\%)}} \\
+    \midrule
+    \textbf{Overall} & \textbf{0.578} & \textbf{3.870} & \makecell[r]{0.512 \\ \scriptsize\textcolor{red}{(-11.42\%)}} & \makecell[r]{3.542 \\ \scriptsize\textcolor{red}{(-8.48\%)}} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Acceptance rate and acceptance length across SPEED-Bench categories using \texttt{\textbf{open-instruct-pythia-6.9b-tulu}} as verifier. Percentages indicate relative change from \texttt{\textbf{pythia-410m}} to \texttt{\textbf{mamba-130m}} drafter. Higher values per category are in \textbf{bold}.}
+  \label{tab:acc_pythia}
+\end{table}
